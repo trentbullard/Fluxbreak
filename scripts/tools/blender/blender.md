@@ -1,33 +1,40 @@
-# Blender MCP Adapter Guide
+# Blender MCP
 
-## Overview
-- Blender access in this workspace uses a two-step bridge:
-  1. The Blender addon runs inside Blender as a raw socket server on `127.0.0.1:9876`.
-  2. Codex connects to the local MCP adapter at `http://127.0.0.1:9877/mcp`, which proxies MCP calls to the Blender addon.
-- The adapter is configured for stateless JSON HTTP responses rather than SSE session streaming to reduce MCP client handshake issues across fresh agent sessions.
+Use Blender MCP only when the user explicitly requests it. Codex launches the
+upstream [MCP for Blender](https://pypi.org/project/mcp-for-blender/) server over
+stdio. The server talks to the Blender add-on on `127.0.0.1:9876`. That port
+speaks the add-on's socket protocol, not HTTP.
 
-## Preflight
-- Before doing Blender work, confirm the Blender addon server is running inside Blender and listening on port `9876`.
-- In Blender, the BlenderMCP panel should show `Running on port 9876`.
-- From Codex, call `blender_status` and confirm `blender_socket.reachable` is `true`.
+## Local setup
 
-## Starting And Stopping
-- If the Blender addon is running but the MCP adapter is not, start the adapter with:
-  `powershell -ExecutionPolicy Bypass -File .\scripts\tools\blender\start_blender_mcp_adapter.ps1`
-- To stop the adapter:
-  `powershell -ExecutionPolicy Bypass -File .\scripts\tools\blender\stop_blender_mcp_adapter.ps1`
-- The start and stop scripts are idempotent.
-- If the adapter is restarted during the session and MCP calls begin timing out, restart the Codex session so it reconnects cleanly.
+Install `mcp-for-blender` in the Python environment Codex will use and enable
+the matching add-on in Blender. Leave **Auto-Start Server** off. Configure
+`blender` in your local Codex `config.toml`, not in the repository:
 
-## Tool Order
-1. `blender_status` to confirm adapter and Blender socket connectivity.
-2. `list_native_commands` to inspect the available raw Blender command surface when needed.
-3. `get_scene_info` and `get_object_info` for read-only inspection.
-4. `execute_bpy_code` for targeted `bpy` operations.
-5. `call_blender_command` only when a needed addon command is not covered by the higher-level MCP tools.
-   Use `params` as an optional object payload.
-   Example: `call_blender_command(command_type=\"get_object_info\", params={\"name\": \"cockpit\"})`
+```toml
+[mcp_servers.blender]
+enabled = false
+command = "python"
+args = ["-m", "blender_mcp", "--host", "127.0.0.1", "--port", "9876"]
+env = { BLENDER_MCP_DISABLE_TELEMETRY = "1" }
+tool_timeout_sec = 200
+```
 
-## Working Rules
-- Prefer making concrete Blender changes through MCP tools when possible.
-- When generating Blender Python, keep scripts modular, readable, and safe to rerun.
+Use an absolute Python executable path locally if Codex resolves a different
+interpreter. `codex mcp get blender` should show stdio and disabled by default.
+
+## Working session
+
+1. In Blender's 3D Viewport, open the sidebar with **N** and choose **MCP for
+   Blender → Connect to MCP server**. Confirm the panel shows localhost:9876.
+2. Enable `blender` for the requested session only. For the CLI, launch
+   `codex -c mcp_servers.blender.enabled=true`. If tools aren't available in
+   the current chat, use a temporary stdio MCP client with the configured
+   command, arguments, and environment rather than enabling Blender globally.
+3. Call `get_addon_status` to check the Blender version and protocol match.
+   Tool discovery alone does not confirm a live connection.
+4. Inspect the scene with `get_scene_info` and `look`. Use `execute_blender_code`
+   for focused, rerunnable Python changes. Verify the result visually and with
+   `get_scene_info` using `fields=["details", "topology"]` for meshes.
+5. When finished, disconnect any connection you started and restore the prior
+   enabled state. Leave an existing user connection as you found it.

@@ -4,8 +4,6 @@
 /build/
 __pycache__/
 
-# Local MCP adapter runtime artifacts
-/scripts/tools/blender/*.pid
-/scripts/tools/blender/*.log
+# Local REAPER adapter runtime artifacts
 /scripts/tools/reaper/*.pid
 /scripts/tools/reaper/*.log
