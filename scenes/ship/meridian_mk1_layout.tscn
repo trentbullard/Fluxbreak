@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://du1iq5x0bxrk3"]
+
+[node name="ShipLayoutRoot" type="Node3D" unique_id=758854462]
+
+[node name="ModelSocket" type="Marker3D" parent="." unique_id=1196998000]
+
+[node name="Anchors" type="Node3D" parent="." unique_id=1697086787]
+
+[node name="TopMiddle" type="Marker3D" parent="Anchors" unique_id=1584545836]
+
+[node name="TopL" type="Marker3D" parent="Anchors" unique_id=915682721]
+
+[node name="TopR" type="Marker3D" parent="Anchors" unique_id=1354290441]
+
+[node name="WingLT" type="Marker3D" parent="Anchors" unique_id=1929958259]
+
+[node name="WingRT" type="Marker3D" parent="Anchors" unique_id=434588181]
+
+[node name="WingLB" type="Marker3D" parent="Anchors" unique_id=484588135]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="WingRB" type="Marker3D" parent="Anchors" unique_id=811700913]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomMiddle" type="Marker3D" parent="Anchors" unique_id=42838623]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomL" type="Marker3D" parent="Anchors" unique_id=1080731513]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomR" type="Marker3D" parent="Anchors" unique_id=841395931]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="StowParking" type="Marker3D" parent="Anchors" unique_id=283999059]
+
+[node name="Thrusters" type="Node3D" parent="." unique_id=663674710]
+
+[node name="ThrusterL" type="Marker3D" parent="Thrusters" unique_id=1124806630]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+
+[node name="ThrusterR" type="Marker3D" parent="Thrusters" unique_id=1568734989]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+
+[node name="ThrusterC" type="Marker3D" parent="Thrusters" unique_id=1557369702]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+
+[node name="ShieldSocket" type="Marker3D" parent="." unique_id=1117840465]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)

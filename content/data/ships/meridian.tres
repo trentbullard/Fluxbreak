@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="ShipDef" format=3 uid="uid://bsydd2e1io2f6"]
+
+[ext_resource type="Script" uid="uid://bvxxmlbxopb4b" path="res://content/defs/ship_def.gd" id="1_ship"]
+[ext_resource type="Script" uid="uid://c62ptiux8ivvl" path="res://content/defs/ship_visual_def.gd" id="2_visuals"]
+[ext_resource type="PackedScene" uid="uid://du1iq5x0bxrk3" path="res://scenes/ship/meridian_mk1_layout.tscn" id="3_layout"]
+[ext_resource type="PackedScene" uid="uid://bh714nev1t0lx" path="res://scenes/ship/meridian_mk1.tscn" id="4_model"]
+[ext_resource type="Resource" uid="uid://dcssl41w3hvhr" path="res://content/data/weapons/mount_layouts/player_policy.tres" id="5_policy"]
+[ext_resource type="Script" uid="uid://d0g8qkgplpfwq" path="res://content/defs/ship_shield_def.gd" id="6_shield"]
+[ext_resource type="SphereMesh" uid="uid://dnsbqag21mm1l" path="res://assets/meshes/shield.tres" id="7_shield_mesh"]
+[ext_resource type="Material" uid="uid://dye8ie53a0ych" path="res://content/materials/shield.tres" id="8_shield_material"]
+[ext_resource type="Script" uid="uid://kmmrm5to02a2" path="res://content/defs/ship_thruster_def.gd" id="9_thruster"]
+[ext_resource type="PackedScene" uid="uid://bj012u42vcetv" path="res://scenes/ship/thruster_particles.tscn" id="10_particles"]
+[ext_resource type="Resource" uid="uid://bmjdosjus5db0" path="res://content/data/weapons/ship_loadouts/player_default_loadout.tres" id="11_loadout"]
+[ext_resource type="PackedScene" uid="uid://yo2mi8h7ihfj" path="res://scenes/explosion.tscn" id="12_explosion"]
+
+[sub_resource type="Resource" id="Shield"]
+script = ExtResource("6_shield")
+marker_path = NodePath("ShieldSocket")
+radius = 8.0
+height = 21.0
+mesh = ExtResource("7_shield_mesh")
+material = ExtResource("8_shield_material")
+metadata/_custom_type_script = "uid://d0g8qkgplpfwq"
+
+[sub_resource type="Resource" id="ThrusterL"]
+script = ExtResource("9_thruster")
+thruster_name = &"ThrusterL"
+marker_path = NodePath("ThrusterL")
+particles_scene = ExtResource("10_particles")
+color = Color(0.12, 0.14, 0.2, 1)
+emission_color = Color(0.22, 0.78, 1, 1)
+emission_energy = 1.4
+metadata/_custom_type_script = "uid://kmmrm5to02a2"
+
+[sub_resource type="Resource" id="ThrusterR"]
+script = ExtResource("9_thruster")
+thruster_name = &"ThrusterR"
+marker_path = NodePath("ThrusterR")
+particles_scene = ExtResource("10_particles")
+color = Color(0.12, 0.14, 0.2, 1)
+emission_color = Color(0.22, 0.78, 1, 1)
+emission_energy = 1.4
+metadata/_custom_type_script = "uid://kmmrm5to02a2"
+
+[sub_resource type="Resource" id="ThrusterC"]
+script = ExtResource("9_thruster")
+thruster_name = &"ThrusterC"
+marker_path = NodePath("ThrusterC")
+particles_scene = ExtResource("10_particles")
+color = Color(0.12, 0.14, 0.2, 1)
+emission_color = Color(0.22, 0.78, 1, 1)
+emission_energy = 1.4
+metadata/_custom_type_script = "uid://kmmrm5to02a2"
+
+[sub_resource type="Resource" id="Visuals"]
+script = ExtResource("2_visuals")
+layout_scene = ExtResource("3_layout")
+model_scene = ExtResource("4_model")
+mount_layout_policy = ExtResource("5_policy")
+shield = SubResource("Shield")
+camera_height = 6.0
+camera_distance = 20.0
+camera_fov = 75.0
+thrusters = Array[ExtResource("9_thruster")]([SubResource("ThrusterL"), SubResource("ThrusterR"), SubResource("ThrusterC")])
+metadata/_custom_type_script = "uid://c62ptiux8ivvl"
+
+[resource]
+script = ExtResource("1_ship")
+id = &"meridian"
+display_name = "Meridian"
+loadout = ExtResource("11_loadout")
+visuals = SubResource("Visuals")
+explosion_scene = ExtResource("12_explosion")
+metadata/_custom_type_script = "uid://bvxxmlbxopb4b"

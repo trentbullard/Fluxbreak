@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://diyl4utsisjkv"]
+
+[node name="ShipLayoutRoot" type="Node3D" unique_id=822776443]
+
+[node name="ModelSocket" type="Marker3D" parent="." unique_id=1030083520]
+
+[node name="Anchors" type="Node3D" parent="." unique_id=2126275566]
+
+[node name="TopMiddle" type="Marker3D" parent="Anchors" unique_id=1126572448]
+
+[node name="TopL" type="Marker3D" parent="Anchors" unique_id=987916346]
+
+[node name="TopR" type="Marker3D" parent="Anchors" unique_id=1794196333]
+
+[node name="WingLT" type="Marker3D" parent="Anchors" unique_id=710185033]
+
+[node name="WingRT" type="Marker3D" parent="Anchors" unique_id=1981302620]
+
+[node name="WingLB" type="Marker3D" parent="Anchors" unique_id=1505586743]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="WingRB" type="Marker3D" parent="Anchors" unique_id=402595477]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomMiddle" type="Marker3D" parent="Anchors" unique_id=81877027]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomL" type="Marker3D" parent="Anchors" unique_id=1384471912]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="BottomR" type="Marker3D" parent="Anchors" unique_id=612739370]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="StowParking" type="Marker3D" parent="Anchors" unique_id=996453935]
+
+[node name="Thrusters" type="Node3D" parent="." unique_id=469438677]
+
+[node name="ThrusterL" type="Marker3D" parent="Thrusters" unique_id=446444985]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+
+[node name="ThrusterR" type="Marker3D" parent="Thrusters" unique_id=844254283]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+
+[node name="ShieldSocket" type="Marker3D" parent="." unique_id=1406682842]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
