@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="PilotUnlockRequirement" format=3 uid="uid://dde6q3ldhptqg"]
-
-[ext_resource type="Script" uid="uid://01gohq2rb404" path="res://content/defs/pilot_unlock_requirement.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-minimum_value = 10
-source_pilot_id = &"rookie"

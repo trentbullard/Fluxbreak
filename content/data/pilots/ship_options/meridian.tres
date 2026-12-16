@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PilotStarterShipOptionDef" format=3 uid="uid://cpimxgykin07y"]
+
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://bsydd2e1io2f6" path="res://content/data/ships/meridian.tres" id="hull"]
+[ext_resource type="Script" uid="uid://bmnwycqihygiu" path="res://content/defs/unlock_requirement.gd" id="requirement"]
+[ext_resource type="Resource" uid="uid://c3oi4b4jajevp" path="res://content/data/unlocks/trey_wave_15.tres" id="milestone"]
+
+[resource]
+script = ExtResource("option")
+ship = ExtResource("hull")
+sort_order = 5
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([ExtResource("milestone")])

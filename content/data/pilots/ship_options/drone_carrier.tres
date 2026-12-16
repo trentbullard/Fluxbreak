@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PilotStarterShipOptionDef" format=3 uid="uid://bhw2m0na1hemw"]
+
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://crfe5wom1uro4" path="res://content/data/ships/drone_carrier.tres" id="hull"]
+[ext_resource type="Script" uid="uid://bmnwycqihygiu" path="res://content/defs/unlock_requirement.gd" id="requirement"]
+
+[sub_resource type="Resource" id="RomanRun"]
+script = ExtResource("requirement")
+stat = 2
+source_pilot_id = &"roman"
+
+[resource]
+script = ExtResource("option")
+ship = ExtResource("hull")
+sort_order = 3
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([SubResource("RomanRun")])

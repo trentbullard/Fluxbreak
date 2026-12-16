@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PilotDef" format=3 uid="uid://cjem4ot6d0tkb"]
+
+[ext_resource type="Script" uid="uid://bcwfpgffm7rus" path="res://content/defs/pilot_def.gd" id="pilot"]
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://da52xasn5mssy" path="res://content/data/ships/starter_fighter.tres" id="hull"]
+[ext_resource type="Resource" uid="uid://cgp54ledmwf5s" path="res://content/data/pilots/ship_options/heavy_bruiser.tres" id="heavy_bruiser"]
+[ext_resource type="Resource" uid="uid://bhw2m0na1hemw" path="res://content/data/pilots/ship_options/drone_carrier.tres" id="drone_carrier"]
+[ext_resource type="Resource" uid="uid://bqnaipx8fg6ng" path="res://content/data/pilots/ship_options/shrike.tres" id="shrike"]
+[ext_resource type="Resource" uid="uid://cpimxgykin07y" path="res://content/data/pilots/ship_options/meridian.tres" id="meridian"]
+
+[sub_resource type="Resource" id="HomeShip"]
+script = ExtResource("option")
+ship = ExtResource("hull")
+
+[resource]
+script = ExtResource("pilot")
+id = &"laura"
+display_name = "Laura"
+description = "Raised on the station, Laura learned to fly with Aggy. She keeps her fighter light enough to change plans mid-pass."
+ship = ExtResource("hull")
+starter_ship_options = Array[ExtResource("option")]([SubResource("HomeShip"), ExtResource("heavy_bruiser"), ExtResource("drone_carrier"), ExtResource("shrike"), ExtResource("meridian")])
+perception = 8.0
+charisma = 7.0
+ingenuity = 3.0

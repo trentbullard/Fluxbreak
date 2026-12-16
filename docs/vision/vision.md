@@ -29,7 +29,7 @@ Updated October 27, 2026. The next intended public milestone is a polished Steam
 The owner's three goals for Fluxbreak to feel like a complete game are:
 
 - **Adaptive stage music:** explore several approximately 3–4 minute loops at different BPMs and intensities, transitioning up and down with sustained gameplay intensity. Menu music already exists; stage music and its transition policy remain planned.
-- **Five characters and dialogue:** implement Trey, Laura, Roman, The Captain and Cami with distinct relationships and pilot/crewmate interactions. The runtime Rookie/Ace/Technician profiles are prototypes; Aggy remains the supporting AI and Ghost an optional later concept.
+- **Five characters and dialogue:** Trey, Laura, Roman, The Captain and Cami are playable. Establish their relationships through pilot/crewmate interactions. Aggy remains the supporting AI and Ghost an optional later concept.
 - **Emotional character intros:** use animations or montages to make station life, the capture and the rescue pursuit meaningful from each character's perspective.
 
 Start with a small self-authored music and character-presentation prototype. Limited animation, shared scenes, simple artwork and deliberate sound/text can establish the style before expanding it. Commissions or licensed assets remain optional choices rather than assumed production requirements.

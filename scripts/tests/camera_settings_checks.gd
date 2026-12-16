@@ -6,6 +6,8 @@ const SHIP_DEFS: Array[ShipDef] = [
 	preload("res://content/data/ships/starter_fighter.tres"),
 	preload("res://content/data/ships/heavy_bruiser.tres"),
 	preload("res://content/data/ships/drone_carrier.tres"),
+	preload("res://content/data/ships/shrike.tres"),
+	preload("res://content/data/ships/meridian.tres"),
 ]
 const ROWS: String = "Center/Panel/Margins/Contents/Scroll/Rows/"
 const BUTTONS: String = "Center/Panel/Margins/Contents/Buttons/"

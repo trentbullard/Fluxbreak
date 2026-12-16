@@ -69,7 +69,11 @@ func _exit_tree() -> void:
 	_controller = null
 	_detector = null
 	_stats = null
-	if is_queued_for_deletion():
+
+func _notification(what: int) -> void:
+	# Socket changes reparent live turrets. When a loadout shrinks, the
+	# assembly is queued for deletion, not its turret child.
+	if what == NOTIFICATION_PREDELETE:
 		_teardown_runtime()
 
 # --- public api ---

@@ -34,6 +34,14 @@ const SHIP_COPY: Dictionary = {
 		"lore": "A mobile support platform that treats drones, salvage and power management as parts of the same problem: keeping useful machines working when the sector turns hostile.",
 		"description": "A shield-focused support hull with strong shield regeneration, fragile hull plating and slower forward travel. Its wider salvage magnet and nanobot collection bonus reward deliberate collection routes. It begins with multiple occupied weapon mounts.",
 	},
+	&"shrike": {
+		"lore": "Cami arrived at the station in this low, swept-wing strike ship. The patchwork along its leading edges tells a longer story than she does.",
+		"description": "Twin lasers and quick lateral thrusters suit a fast attack pass. The Shrike can outrun the Fighter, but its lighter hull and smaller shield leave less room for mistakes.",
+	},
+	&"meridian": {
+		"lore": "The Captain still keeps a watch schedule on the bridge of his corvette, even with sector command silent and the station docked alongside.",
+		"description": "Heavy plating and a large shield let the Meridian hold a firing line while its twin particle beams build damage. Its low top speed makes it harder to disengage.",
+	},
 }
 
 static var _upgrade_pool: Array[Upgrade] = []

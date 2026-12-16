@@ -1,10 +1,10 @@
 # Lore And Character Presentation
 
-Updated October 27, 2026.
+Updated December 15, 2026.
 
 ## Status And Intended Scope
 
-The narrative below is the authored foundation for the final game. The current Rookie, Ace, and Technician gameplay profiles do not yet implement this five-character cast or its dialogue and intro sequences. Trey, Laura, Roman, The Captain, and Cami form the intended playable cast; Aggy is the supporting AI.
+Trey, Laura, Roman, The Captain, and Cami are the [playable pilots](./pilots.md); Aggy is the supporting AI. Their dialogue and character introductions are still planned. The narrative below is the authored foundation for those sequences.
 
 The owner identifies three additions as central to Fluxbreak feeling complete: stage music that responds to gameplay intensity, the five characters and their dialogue interactions, and character introductions that provide compelling emotional motivation. These are personal final-vision goals. A polished Steam Playtest can precede the full narrative rollout; the current milestone and backlog live in [Next Gameplay Milestones](../plans/next_gameplay_milestones.md).
 

@@ -532,7 +532,7 @@ text = "Fullscreen"
 [node name="Motion" type="CheckButton" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls" unique_id=348372160]
 custom_minimum_size = Vector2(0, 43)
 layout_mode = 2
-tooltip_text = "Disable camera movement and ship idle motion."
+tooltip_text = "Animate pilot idles, ship rotation and lift transitions. Turn off for instant loadout changes."
 button_pressed = true
 text = "Animate hangar"
 
@@ -613,7 +613,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.48, 0.79, 0.84, 1)
 theme_override_font_sizes/font_size = 19
-text = "Rookie / Pulse"
+text = "Laura / Pulse Gun Mk I"
 autowrap_mode = 3
 
 [node name="EnemyInformationPanel" type="PanelContainer" parent="."]

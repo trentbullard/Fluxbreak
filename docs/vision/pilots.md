@@ -1,14 +1,24 @@
 # Player Characters
 
-Updated October 27, 2026.
+Updated December 15, 2026.
 
 ## Current Implementation And Completion Goal
 
-The current playable pilot profiles are **Rookie, Ace, and Technician**. These prototype profiles provide gameplay selection and progression; they do not yet implement the authored characters, their relationships, dialogue interactions, or character-specific introductions described below. No final mapping from those profiles to narrative characters is established here.
+The five playable pilots have the following first selections. Campaign progress unlocks pilots and hulls; Practice does not. Aggy remains the supporting AI described in [the lore](./lore.md).
 
-The intended core cast is **five playable characters: Trey, Laura, Roman, The Captain, and Cami**. Aggy remains the supporting AI described in [the lore](./lore.md). Implementing this cast and its dialogue is one of the owner's three personal goals for a complete Fluxbreak experience, alongside stage music and emotionally compelling character introductions. These are final-vision goals; the forthcoming Steam Playtest milestone follows gameplay polish and selected small enhancements and does not require every narrative feature to be finished.
+| Pilot | Home ship | Default loadout | Pilot unlock |
+| --- | --- | --- | --- |
+| Laura | Fighter Mk1 | 1 × Pulse Gun | Available at the start |
+| Trey | Heavy Bruiser | 2 × Pulse Gun | Reach wave 10 as Laura |
+| Cami | Shrike | 2 × Laser Bolt | Reach wave 10 as Laura |
+| Roman | Drone Carrier | 2 × Drone Bay | Reach wave 15 as Trey |
+| The Captain | Meridian | 2 × Particle Beam | Reach wave 15 as Trey |
 
-- [ ] Implement the five authored characters while preserving flexible pilot/ship/build combinations.
+Other pilots can fly each unlocked hull. Roman's Drone Carrier becomes available to others after one run ending in death as Roman. The game remembers the last hull per pilot and the last starter choice per hull. Existing Rookie, Ace and Technician progress belongs to Laura, Trey and Roman respectively.
+
+Bay 07 shows the selected pilot and their actual loadout, not just their home ship. Each pilot has a six-second idle. Changing only the hull keeps the pilot in place while the lift lowers the old ship and rotates the new one into view. Turning off **Animate hangar** in Settings keeps both selections visible without motion.
+
+- [x] Implement the five playable profiles while preserving flexible pilot/ship/build combinations.
 - [ ] Define each character's rescue subject and surviving station contact within the existing story premise.
 - [ ] Write and implement dialogue interactions that establish individual voices, relationships, and motivation during runs.
 - [ ] Create a brief intro animation or montage for each character, connecting ordinary station life to the attack and pursuit.
@@ -66,7 +76,7 @@ He is less mobile than lighter pilots but rewards patient positioning and strate
 ### Laura
 
 **Role Identity:** Balanced vanilla pilot, adaptable scaling, clean fundamentals  
-**Default Ship:** Light Fighter  
+**Default Ship:** Fighter Mk1 (light fighter)
 **Build Direction:** Fast, readable hybrid offense with strong upgrade flexibility  
 
 Laura represents the clearest all-around starting archetype: fast enough to reposition easily, durable enough to recover mistakes, and naturally compatible with multiple build directions.
@@ -97,7 +107,7 @@ She should feel immediately readable for new players while still scaling well in
 ### Roman
 
 **Role Identity:** Drone controller, disruption specialist, indirect pressure  
-**Default Ship:** Drone Boat  
+**Default Ship:** Drone Carrier (drone boat)
 **Build Direction:** System interference plus swarm damage  
 
 Roman begins weaker in direct confrontation but gains strength through battlefield manipulation. His intended style rewards disabling enemy advantages while autonomous systems do the damage.
@@ -129,15 +139,12 @@ He should feel strongest when the player understands threat priority and timing.
 ### The Captain
 
 **Role Identity:** Command pilot, balanced pressure, disciplined versatility  
-**Default Ship:** Corvette  
+**Default Ship:** Meridian (corvette)
 **Build Direction:** Reliable mixed offense with tactical consistency  
 
 The Captain is designed as a highly stable all-around pilot with fewer extremes than other specialists.
 
-His intended starting offense combines:
-- lasers  
-- missiles  
-- balanced engagement ranges  
+The Meridian starts with two particle beams. Its heavy hull and shield buy time for sustained contact, but its low top speed makes a late retreat costly.
 
 He should reward disciplined positioning and efficient adaptation to faction pressure.
 
@@ -159,15 +166,12 @@ He should reward disciplined positioning and efficient adaptation to faction pre
 ### Cami
 
 **Role Identity:** Burst skirmisher, high-risk precision aggression  
-**Default Ship:** Fast strike platform  
+**Default Ship:** Shrike (fast strike platform)
 **Build Direction:** Extreme burst damage through timing and angle control  
 
 Cami is built around speed, timing, and punishing exposed targets. She should feel dangerous immediately, but unforgiving when misplayed.
 
-Her intended early offense leans toward:
-- rail precision strikes  
-- burst volleys  
-- bomber-style attack windows  
+The Shrike starts with two lasers. Its high forward and strafe speeds support quick passes, while the light hull and shield punish lingering in the line of fire.
 
 She relies heavily on positioning and timing rather than sustained defense.
 

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="PilotDef" format=3 uid="uid://dkfitbyjavy1f"]
+
+[ext_resource type="Script" uid="uid://bcwfpgffm7rus" path="res://content/defs/pilot_def.gd" id="pilot"]
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://bsydd2e1io2f6" path="res://content/data/ships/meridian.tres" id="hull"]
+[ext_resource type="Script" uid="uid://01gohq2rb404" path="res://content/defs/pilot_unlock_requirement.gd" id="requirement"]
+[ext_resource type="Resource" uid="uid://c3oi4b4jajevp" path="res://content/data/unlocks/trey_wave_15.tres" id="milestone"]
+[ext_resource type="Resource" uid="uid://xbnu3f0lly1" path="res://content/data/pilots/ship_options/starter_fighter.tres" id="starter_fighter"]
+[ext_resource type="Resource" uid="uid://cgp54ledmwf5s" path="res://content/data/pilots/ship_options/heavy_bruiser.tres" id="heavy_bruiser"]
+[ext_resource type="Resource" uid="uid://bhw2m0na1hemw" path="res://content/data/pilots/ship_options/drone_carrier.tres" id="drone_carrier"]
+[ext_resource type="Resource" uid="uid://bqnaipx8fg6ng" path="res://content/data/pilots/ship_options/shrike.tres" id="shrike"]
+
+[sub_resource type="Resource" id="HomeShip"]
+script = ExtResource("option")
+ship = ExtResource("hull")
+
+[resource]
+script = ExtResource("pilot")
+id = &"captain"
+display_name = "The Captain"
+description = "Cut off from sector command, The Captain now guards the station. He favors steady pressure and holds his ground."
+sort_order = 4
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([ExtResource("milestone")])
+ship = ExtResource("hull")
+starter_ship_options = Array[ExtResource("option")]([SubResource("HomeShip"), ExtResource("starter_fighter"), ExtResource("heavy_bruiser"), ExtResource("drone_carrier"), ExtResource("shrike")])
+perception = 8.0
+charisma = 5.0
+ingenuity = 5.0

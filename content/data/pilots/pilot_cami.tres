@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="PilotDef" format=3 uid="uid://dbkpfgc2l62q0"]
+
+[ext_resource type="Script" uid="uid://bcwfpgffm7rus" path="res://content/defs/pilot_def.gd" id="pilot"]
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://dd4xlbnp5dxnl" path="res://content/data/ships/shrike.tres" id="hull"]
+[ext_resource type="Script" uid="uid://01gohq2rb404" path="res://content/defs/pilot_unlock_requirement.gd" id="requirement"]
+[ext_resource type="Resource" uid="uid://dde6q3ldhptqg" path="res://content/data/unlocks/laura_wave_10.tres" id="milestone"]
+[ext_resource type="Resource" uid="uid://xbnu3f0lly1" path="res://content/data/pilots/ship_options/starter_fighter.tres" id="starter_fighter"]
+[ext_resource type="Resource" uid="uid://cgp54ledmwf5s" path="res://content/data/pilots/ship_options/heavy_bruiser.tres" id="heavy_bruiser"]
+[ext_resource type="Resource" uid="uid://bhw2m0na1hemw" path="res://content/data/pilots/ship_options/drone_carrier.tres" id="drone_carrier"]
+[ext_resource type="Resource" uid="uid://cpimxgykin07y" path="res://content/data/pilots/ship_options/meridian.tres" id="meridian"]
+
+[sub_resource type="Resource" id="HomeShip"]
+script = ExtResource("option")
+ship = ExtResource("hull")
+
+[resource]
+script = ExtResource("pilot")
+id = &"cami"
+display_name = "Cami"
+description = "A mercenary who found a home on the station. Cami slips in close, strikes hard and gets out before the return fire."
+sort_order = 3
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([ExtResource("milestone")])
+ship = ExtResource("hull")
+starter_ship_options = Array[ExtResource("option")]([SubResource("HomeShip"), ExtResource("starter_fighter"), ExtResource("heavy_bruiser"), ExtResource("drone_carrier"), ExtResource("meridian")])
+perception = 8.0
+charisma = 8.0
+ingenuity = 3.0

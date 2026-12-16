@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PilotDef" format=3 uid="uid://duj3tgm8uy8n"]
+
+[ext_resource type="Script" uid="uid://bcwfpgffm7rus" path="res://content/defs/pilot_def.gd" id="pilot"]
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://c7qhxtfi262nw" path="res://content/data/ships/heavy_bruiser.tres" id="hull"]
+[ext_resource type="Script" uid="uid://01gohq2rb404" path="res://content/defs/pilot_unlock_requirement.gd" id="requirement"]
+[ext_resource type="Resource" uid="uid://dde6q3ldhptqg" path="res://content/data/unlocks/laura_wave_10.tres" id="milestone"]
+[ext_resource type="Resource" uid="uid://xbnu3f0lly1" path="res://content/data/pilots/ship_options/starter_fighter.tres" id="starter_fighter"]
+[ext_resource type="Resource" uid="uid://bhw2m0na1hemw" path="res://content/data/pilots/ship_options/drone_carrier.tres" id="drone_carrier"]
+[ext_resource type="Resource" uid="uid://bqnaipx8fg6ng" path="res://content/data/pilots/ship_options/shrike.tres" id="shrike"]
+[ext_resource type="Resource" uid="uid://cpimxgykin07y" path="res://content/data/pilots/ship_options/meridian.tres" id="meridian"]
+
+[sub_resource type="Resource" id="HomeShip"]
+script = ExtResource("option")
+ship = ExtResource("hull")
+
+[resource]
+script = ExtResource("pilot")
+id = &"trey"
+display_name = "Trey"
+description = "A military pilot turned engineer, Trey keeps the family station running. He trusts thick plating and a spare of everything."
+sort_order = 1
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([ExtResource("milestone")])
+ship = ExtResource("hull")
+starter_ship_options = Array[ExtResource("option")]([SubResource("HomeShip"), ExtResource("starter_fighter"), ExtResource("drone_carrier"), ExtResource("shrike"), ExtResource("meridian")])
+forward_g_tolerance = 7.0
+forward_g_hard_limit = 12.0
+perception = 5.0
+charisma = 4.0
+ingenuity = 8.0

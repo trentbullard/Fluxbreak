@@ -38,6 +38,12 @@ const SELECTION_KEY_SELECTED_SHIP_ID: String = "selected_ship_id"
 const SELECTION_KEY_SELECTED_WEAPON_ID: String = "selected_weapon_id"
 const PILOT_STATS_SECTION_PREFIX: String = "pilot_stats."
 const PILOT_SHIP_SELECTION_SECTION_PREFIX: String = "pilot_ship_selection."
+# Stable on-disk keys shared with builds that predate the named crew.
+const PILOT_IDS_BY_SAVE_KEY: Dictionary[String, String] = {
+	"rookie": "laura",
+	"ace": "trey",
+	"technician": "roman",
+}
 const SHIP_WEAPON_SELECTION_SECTION_PREFIX: String = "ship_weapon_selection."
 const META_STATS_GLOBAL_SECTION: String = "meta_stats.global"
 const META_STATS_PILOT_SECTION_PREFIX: String = "meta_stats.pilot."
@@ -284,7 +290,7 @@ func set_selected_pilot(pilot: PilotDef) -> void:
 		push_warning("Ignoring locked pilot: %s" % String(pilot.get_pilot_id()))
 		return
 	selected_pilot = pilot
-	selected_ship = _resolve_ship_for_pilot(selected_pilot, null, true)
+	selected_ship = _resolve_ship_for_pilot(selected_pilot)
 	selected_weapon = _resolve_weapon_for_ship(selected_ship, null)
 	_emit_selection_changed()
 
@@ -848,7 +854,7 @@ func _resolve_selected_or_default_ship() -> ShipDef:
 	if selected_ship != null and _is_ship_valid_for_pilot(selected_ship, pilot):
 		_remember_selected_ship(pilot, selected_ship)
 		return selected_ship
-	selected_ship = _resolve_ship_for_pilot(pilot, null, true)
+	selected_ship = _resolve_ship_for_pilot(pilot)
 	selected_weapon = _resolve_weapon_for_ship(selected_ship, null)
 	return selected_ship
 
@@ -865,7 +871,7 @@ func _resolve_selected_or_default_weapon() -> WeaponDef:
 
 func _ensure_default_pilot() -> void:
 	if selected_pilot != null and selected_pilot.is_selectable() and is_pilot_unlocked(selected_pilot):
-		selected_ship = _resolve_ship_for_pilot(selected_pilot, selected_ship, false)
+		selected_ship = _resolve_ship_for_pilot(selected_pilot, selected_ship)
 		selected_weapon = _resolve_weapon_for_ship(selected_ship, selected_weapon)
 		return
 
@@ -881,22 +887,22 @@ func _ensure_default_pilot() -> void:
 		var saved_choice: PilotDef = _find_pilot_by_id(_loaded_selected_pilot_id)
 		if saved_choice != null and is_pilot_unlocked(saved_choice):
 			selected_pilot = saved_choice
-			selected_ship = _resolve_ship_for_pilot(selected_pilot, _load_ship_from_id(_loaded_selected_ship_id), true)
+			selected_ship = _resolve_ship_for_pilot(selected_pilot, _load_ship_from_id(_loaded_selected_ship_id))
 			selected_weapon = _resolve_weapon_for_ship(selected_ship, null)
 			return
 
 	for pilot in pilots:
 		if pilot != null and is_pilot_unlocked(pilot):
 			selected_pilot = pilot
-			selected_ship = _resolve_ship_for_pilot(selected_pilot, null, false)
+			selected_ship = _resolve_ship_for_pilot(selected_pilot)
 			selected_weapon = _resolve_weapon_for_ship(selected_ship, null)
 			return
 
 	selected_pilot = pilots[0]
-	selected_ship = _resolve_ship_for_pilot(selected_pilot, null, false)
+	selected_ship = _resolve_ship_for_pilot(selected_pilot)
 	selected_weapon = _resolve_weapon_for_ship(selected_ship, null)
 
-func _resolve_ship_for_pilot(pilot: PilotDef, preferred_ship: ShipDef, allow_legacy_current: bool) -> ShipDef:
+func _resolve_ship_for_pilot(pilot: PilotDef, preferred_ship: ShipDef = null) -> ShipDef:
 	if pilot == null:
 		return null
 	if preferred_ship != null and _is_ship_valid_for_pilot(preferred_ship, pilot):
@@ -910,13 +916,8 @@ func _resolve_ship_for_pilot(pilot: PilotDef, preferred_ship: ShipDef, allow_leg
 			_remember_selected_ship(pilot, remembered_ship)
 			return remembered_ship
 
-	if allow_legacy_current and _loaded_selected_ship_id != &"":
-		var legacy_ship: ShipDef = _find_ship_for_pilot_by_id(pilot, _loaded_selected_ship_id, true)
-		if legacy_ship != null:
-			_remember_selected_ship(pilot, legacy_ship)
-			return legacy_ship
-
-	var fallback_ship: ShipDef = _find_first_unlocked_ship_for_pilot(pilot)
+	# A first visit belongs to this pilot, not the last pilot in the save.
+	var fallback_ship: ShipDef = pilot.ship if _is_ship_valid_for_pilot(pilot.ship, pilot) else _find_first_unlocked_ship_for_pilot(pilot)
 	if fallback_ship != null:
 		_remember_selected_ship(pilot, fallback_ship)
 	return fallback_ship
@@ -1699,6 +1700,13 @@ func _write_default_live_save(cfg: ConfigFile, game_version: String) -> void:
 	cfg.set_value(META_SECTION, META_KEY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION)
 	cfg.set_value(META_SECTION, META_KEY_GAME_VERSION, game_version)
 
+func _canonical_pilot_id(saved_id: String) -> String:
+	return PILOT_IDS_BY_SAVE_KEY.get(saved_id, saved_id)
+
+func _pilot_save_key(pilot_id: String) -> String:
+	var key: Variant = PILOT_IDS_BY_SAVE_KEY.find_key(pilot_id)
+	return String(key) if key != null else pilot_id
+
 func _load_user_data() -> void:
 	_pilot_stats_by_id.clear()
 	_meta_stats_global.clear()
@@ -1732,13 +1740,13 @@ func _load_user_data() -> void:
 		return
 
 	high_score = int(cfg.get_value(SCORE_SECTION, SCORE_KEY_HIGH_SCORE, 0))
-	_loaded_selected_pilot_id = StringName(String(cfg.get_value(META_SECTION, META_KEY_SELECTED_PILOT, "")))
+	_loaded_selected_pilot_id = StringName(_canonical_pilot_id(String(cfg.get_value(META_SECTION, META_KEY_SELECTED_PILOT, ""))))
 	_loaded_selected_ship_id = StringName(String(cfg.get_value(META_SECTION, META_KEY_SELECTED_SHIP_ID, "")))
 	flux_anchors = max(0, int(cfg.get_value(META_SECTION, META_KEY_FLUX_ANCHORS, 0)))
 
 	for section in cfg.get_sections():
 		if section.begins_with(PILOT_STATS_SECTION_PREFIX):
-			var pilot_id: String = section.trim_prefix(PILOT_STATS_SECTION_PREFIX)
+			var pilot_id: String = _canonical_pilot_id(section.trim_prefix(PILOT_STATS_SECTION_PREFIX))
 			if pilot_id == "":
 				continue
 			var loaded_stats: Dictionary = _make_default_pilot_stats()
@@ -1762,7 +1770,7 @@ func _load_user_data() -> void:
 			_logistics_levels = _normalize_logistics_levels(loaded_logistics)
 			continue
 		if section.begins_with(META_STATS_PILOT_SECTION_PREFIX):
-			var meta_pilot_id: String = section.trim_prefix(META_STATS_PILOT_SECTION_PREFIX)
+			var meta_pilot_id: String = _canonical_pilot_id(section.trim_prefix(META_STATS_PILOT_SECTION_PREFIX))
 			if meta_pilot_id == "":
 				continue
 			_meta_stats_by_pilot_id[meta_pilot_id] = _load_meta_stat_section(cfg, section)
@@ -1778,7 +1786,7 @@ func _load_user_data() -> void:
 			var split_index: int = trimmed_boss_section.find(".")
 			if split_index <= 0 or split_index >= trimmed_boss_section.length() - 1:
 				continue
-			var boss_pilot_id: String = trimmed_boss_section.substr(0, split_index)
+			var boss_pilot_id: String = _canonical_pilot_id(trimmed_boss_section.substr(0, split_index))
 			var boss_id: String = trimmed_boss_section.substr(split_index + 1)
 			if boss_pilot_id == "" or boss_id == "":
 				continue
@@ -1789,7 +1797,7 @@ func _load_user_data() -> void:
 			_boss_stats_by_pilot_id[boss_pilot_id] = boss_stats_by_id
 			continue
 		if section.begins_with(PILOT_SHIP_SELECTION_SECTION_PREFIX):
-			var selection_pilot_id: String = section.trim_prefix(PILOT_SHIP_SELECTION_SECTION_PREFIX)
+			var selection_pilot_id: String = _canonical_pilot_id(section.trim_prefix(PILOT_SHIP_SELECTION_SECTION_PREFIX))
 			if selection_pilot_id == "":
 				continue
 			var selected_ship_id: StringName = StringName(String(cfg.get_value(section, SELECTION_KEY_SELECTED_SHIP_ID, "")))
@@ -1809,7 +1817,7 @@ func _save_user_data() -> void:
 	cfg.load(SAVE_PATH)
 
 	cfg.set_value(SCORE_SECTION, SCORE_KEY_HIGH_SCORE, high_score)
-	cfg.set_value(META_SECTION, META_KEY_SELECTED_PILOT, String(selected_pilot.get_pilot_id()) if selected_pilot != null else "")
+	cfg.set_value(META_SECTION, META_KEY_SELECTED_PILOT, _pilot_save_key(String(selected_pilot.get_pilot_id())) if selected_pilot != null else "")
 	cfg.set_value(META_SECTION, META_KEY_SELECTED_SHIP_ID, String(selected_ship.get_ship_id()) if selected_ship != null else "")
 	cfg.set_value(META_SECTION, META_KEY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION)
 	cfg.set_value(META_SECTION, META_KEY_GAME_VERSION, _get_current_game_version())
@@ -1844,7 +1852,7 @@ func _save_user_data() -> void:
 			cfg.erase_section(section)
 
 	for pilot_id in _pilot_stats_by_id.keys():
-		var section: String = "%s%s" % [PILOT_STATS_SECTION_PREFIX, String(pilot_id)]
+		var section: String = PILOT_STATS_SECTION_PREFIX + _pilot_save_key(String(pilot_id))
 		var stats: Dictionary = _pilot_stats_by_id[pilot_id] as Dictionary
 		for key in PILOT_STAT_DEFAULTS.keys():
 			var stat_key: StringName = key as StringName
@@ -1852,7 +1860,7 @@ func _save_user_data() -> void:
 
 	_save_meta_stat_section(cfg, META_STATS_GLOBAL_SECTION, _meta_stats_global)
 	for pilot_id in _meta_stats_by_pilot_id.keys():
-		var meta_section: String = "%s%s" % [META_STATS_PILOT_SECTION_PREFIX, String(pilot_id)]
+		var meta_section: String = META_STATS_PILOT_SECTION_PREFIX + _pilot_save_key(String(pilot_id))
 		var meta_stats: Dictionary = _meta_stats_by_pilot_id[pilot_id] as Dictionary
 		_save_meta_stat_section(cfg, meta_section, meta_stats)
 
@@ -1871,12 +1879,12 @@ func _save_user_data() -> void:
 			var boss_key: String = String(boss_id_variant)
 			if pilot_key == "" or boss_key == "":
 				continue
-			var pilot_boss_section: String = "%s%s.%s" % [BOSS_STATS_PILOT_SECTION_PREFIX, pilot_key, boss_key]
+			var pilot_boss_section: String = "%s%s.%s" % [BOSS_STATS_PILOT_SECTION_PREFIX, _pilot_save_key(pilot_key), boss_key]
 			var pilot_boss_stats: Dictionary = boss_entries[boss_key] as Dictionary
 			_save_boss_stat_section(cfg, pilot_boss_section, pilot_boss_stats)
 
 	for pilot_id in _selected_ship_id_by_pilot_id.keys():
-		var ship_section: String = "%s%s" % [PILOT_SHIP_SELECTION_SECTION_PREFIX, String(pilot_id)]
+		var ship_section: String = PILOT_SHIP_SELECTION_SECTION_PREFIX + _pilot_save_key(String(pilot_id))
 		var ship_id: String = String(_selected_ship_id_by_pilot_id[pilot_id])
 		if ship_id == "":
 			continue

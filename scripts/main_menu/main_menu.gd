@@ -56,6 +56,7 @@ signal selection_changed
 @onready var _preview_pilot_name: Label = $PreviewCaption/Margin/Names/PilotName
 @onready var _navigation_hint: Label = $NavigationHint
 @onready var _hangar_viewport: SubViewport = $HangarBackground/HangarViewport
+@onready var _hangar_preview: HangarPreview = $HangarBackground/HangarViewport/HangarPreview
 @onready var _master_volume: HSlider = _buttons.get_node("SettingsControls/MasterVolume")
 @onready var _volume_value: Label = _buttons.get_node("SettingsControls/VolumeLabel")
 @onready var _fullscreen: CheckButton = _buttons.get_node("SettingsControls/Fullscreen")
@@ -112,10 +113,11 @@ func _ready() -> void:
 	_master_volume.value_changed.connect(_on_master_volume_changed)
 	_fullscreen.toggled.connect(_on_fullscreen_toggled)
 	_motion.toggled.connect(_save_menu_settings.unbind(1))
+	_motion.toggled.connect(_refresh_hangar.unbind(1))
 	_camera_settings_button.pressed.connect(open_camera_settings)
 	_camera_settings_panel.closed.connect(_on_camera_settings_closed)
 	visibility_changed.connect(_on_visibility_changed)
-	_hangar_viewport.size_changed.connect(_refresh_hangar)
+	_hangar_viewport.size_changed.connect(_refresh_hangar_viewport)
 	_on_visibility_changed()
 	btn_practice.pressed.connect(_on_practice_pressed)
 	btn_merc_practice.pressed.connect(_on_merc_practice_pressed)
@@ -162,12 +164,19 @@ func _fade_in_music() -> void:
 	_music_tween.tween_property(music, "volume_db", 0.0, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _refresh_hangar() -> void:
-	# Bay 07 is static. Keep the last frame until the menu reopens or changes size.
-	_hangar_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+	_hangar_preview.set_playback(is_visible_in_tree(), _motion.button_pressed)
+	_refresh_hangar_viewport()
+
+func _refresh_hangar_viewport() -> void:
+	if not is_visible_in_tree():
+		_hangar_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	else:
+		_hangar_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _motion.button_pressed else SubViewport.UPDATE_ONCE
 
 func _on_visibility_changed() -> void:
+	_refresh_hangar()
 	# SubViewportContainer restores UPDATE_ALWAYS as its visibility propagates.
-	_refresh_hangar.call_deferred()
+	_refresh_hangar_viewport.call_deferred()
 	if visible:
 		_start_music()
 		if _has_connected_controller():
@@ -379,9 +388,16 @@ func _refresh_loadout_view() -> void:
 		pilot = null
 		ship = null
 		weapon = null
+	_hangar_preview.set_selection(pilot, ship)
+	if not _motion.button_pressed:
+		_refresh_hangar_viewport()
 	var pilot_name: String = pilot.get_display_name_or_default() if pilot != null else "No pilot selected"
 	var ship_name: String = ship.get_display_name_or_default() if ship != null else "No ship selected"
 	var weapon_name: String = weapon.get_display_name_or_default() if weapon != null else "No weapon selected"
+	if weapon != null and ship != null and pilot != null:
+		var loadout: ShipLoadoutDef = pilot.loadout_override if pilot.loadout_override != null else ship.loadout
+		if loadout != null and loadout.mounts.size() > 1:
+			weapon_name = "%d× %s" % [loadout.mounts.size(), weapon_name]
 	_loadout_summary.text = "%s  /  %s\n%s" % [pilot_name, ship_name, weapon_name]
 	_preview_ship_name.text = ship_name.to_upper()
 	_preview_pilot_name.text = "%s  /  %s" % [pilot_name, weapon_name]

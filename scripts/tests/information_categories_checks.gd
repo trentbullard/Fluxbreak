@@ -14,6 +14,8 @@ const AUTHORED_SHIPS: Array[ShipDef] = [
 	BASE_SHIP,
 	preload("res://content/data/ships/heavy_bruiser.tres"),
 	preload("res://content/data/ships/drone_carrier.tres"),
+	preload("res://content/data/ships/shrike.tres"),
+	preload("res://content/data/ships/meridian.tres"),
 ]
 const BUTTONS: String = "CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/"
 const PANEL: String = "EnemyInformationPanel"
@@ -388,7 +390,7 @@ func _check_authored_ship_previews() -> void:
 	var saved: String = FileAccess.get_file_as_string(GameFlow.SAVE_PATH)
 	await _open(&"ships")
 	var buttons: Array[Button] = _grid.get_entry_buttons()
-	_expect(buttons.size() == AUTHORED_SHIPS.size(), "All three authored ships have one deduplicated portrait")
+	_expect(buttons.size() == AUTHORED_SHIPS.size(), "Each authored ship has one deduplicated portrait")
 	var previews: Array[EnemyIconPreview] = []
 	var poses: Array[Basis] = []
 	for button: Button in buttons:

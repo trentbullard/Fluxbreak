@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PilotStarterShipOptionDef" format=3 uid="uid://xbnu3f0lly1"]
+
+[ext_resource type="Script" uid="uid://dfbwqieormdat" path="res://content/defs/pilot_starter_ship_option_def.gd" id="option"]
+[ext_resource type="Resource" uid="uid://da52xasn5mssy" path="res://content/data/ships/starter_fighter.tres" id="hull"]
+
+[resource]
+script = ExtResource("option")
+ship = ExtResource("hull")
+sort_order = 1

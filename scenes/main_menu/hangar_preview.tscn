@@ -1,8 +1,20 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/main_menu/bay_07.tscn" id="1_bay"]
-[ext_resource type="PackedScene" path="res://scenes/main_menu/heavy_bruiser.tscn" id="2_bruiser"]
-[ext_resource type="PackedScene" path="res://scenes/main_menu/trey.tscn" id="3_trey"]
+[ext_resource type="Script" path="res://scripts/main_menu/hangar_preview.gd" id="2_stage"]
+[ext_resource type="Shader" path="res://scripts/main_menu/lift_shaft.gdshader" id="3_well"]
+
+[sub_resource type="ShaderMaterial" id="Material_Well"]
+shader = ExtResource("3_well")
+
+[sub_resource type="CylinderMesh" id="Mesh_Well"]
+material = SubResource("Material_Well")
+flip_faces = true
+top_radius = 10.0
+bottom_radius = 10.0
+height = 13.0
+cap_top = false
+radial_segments = 96
 
 [sub_resource type="Environment" id="Environment_Bay07"]
 background_mode = 1
@@ -25,17 +37,18 @@ glow_strength = 0.85
 glow_hdr_threshold = 1.5
 
 [node name="HangarPreview" type="Node3D"]
+script = ExtResource("2_stage")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_Bay07")
 
 [node name="Bay07" parent="." instance=ExtResource("1_bay")]
 
-[node name="HeavyBruiser" parent="." instance=ExtResource("2_bruiser")]
-position = Vector3(-0.43, 1.6965, -15.65)
-rotation_degrees = Vector3(0, 170, 0)
+[node name="LiftShaft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.43, -7.1, -15.65)
+mesh = SubResource("Mesh_Well")
 
-[node name="Trey" parent="." instance=ExtResource("3_trey")]
+[node name="Portrait" type="Node3D" parent="."]
 position = Vector3(2.8, 0, 5.48)
 rotation_degrees = Vector3(0, -23, 0)
 

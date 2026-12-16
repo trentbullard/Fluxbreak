@@ -12,8 +12,62 @@
 [ext_resource type="Script" uid="uid://kmmrm5to02a2" path="res://content/defs/ship_thruster_def.gd" id="9_thruster"]
 [ext_resource type="Script" uid="uid://3girbfjxd34y" path="res://content/defs/bluewake_profile.gd" id="10_bluewake"]
 [ext_resource type="PackedScene" uid="uid://bj012u42vcetv" path="res://scenes/ship/thruster_particles.tscn" id="10_particles"]
-[ext_resource type="Resource" uid="uid://bmjdosjus5db0" path="res://content/data/weapons/ship_loadouts/player_default_loadout.tres" id="11_loadout"]
+[ext_resource type="Script" uid="uid://c35jeiv6o1idc" path="res://content/defs/ship_loadout_def.gd" id="11_loadout"]
+[ext_resource type="Script" uid="uid://dhvgo1sv28rx3" path="res://content/defs/mount_loadout_def.gd" id="mount"]
+[ext_resource type="Script" uid="uid://bmnwycqihygiu" path="res://content/defs/unlock_requirement.gd" id="requirement"]
+[ext_resource type="Resource" uid="uid://kw3uc16q3yo0" path="res://content/data/weapons/particle_beam_mk1.tres" id="Beam"]
+[ext_resource type="Resource" uid="uid://dvy0gac2vg1b6" path="res://content/data/weapons/pulse_mk1.tres" id="Pulse"]
+[ext_resource type="Resource" uid="uid://bskk7qmspf063" path="res://content/data/weapons/laser_bolt_mk1.tres" id="Laser"]
+[ext_resource type="Resource" uid="uid://b7qjg75iq2hov" path="res://content/data/weapons/drone_bay_mk1.tres" id="Drone"]
 [ext_resource type="PackedScene" uid="uid://yo2mi8h7ihfj" path="res://scenes/explosion.tscn" id="12_explosion"]
+
+[sub_resource type="Resource" id="Mount"]
+script = ExtResource("mount")
+weapon = ExtResource("Beam")
+
+[sub_resource type="Resource" id="Loadout"]
+script = ExtResource("11_loadout")
+mounts = Array[ExtResource("mount")]([SubResource("Mount"), SubResource("Mount")])
+
+[sub_resource type="Resource" id="BeamOption"]
+script = ExtResource("4_pqxpk")
+weapon = ExtResource("Beam")
+
+[sub_resource type="Resource" id="FirstRun"]
+script = ExtResource("requirement")
+stat = 2
+minimum_value = 1
+
+[sub_resource type="Resource" id="PulseOption"]
+script = ExtResource("4_pqxpk")
+weapon = ExtResource("Pulse")
+sort_order = 1
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([SubResource("FirstRun")])
+
+[sub_resource type="Resource" id="Deaths"]
+script = ExtResource("requirement")
+stat = 2
+minimum_value = 2
+
+[sub_resource type="Resource" id="LaserOption"]
+script = ExtResource("4_pqxpk")
+weapon = ExtResource("Laser")
+sort_order = 2
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([SubResource("Deaths")])
+
+[sub_resource type="Resource" id="Nanobots"]
+script = ExtResource("requirement")
+stat = 3
+minimum_value = 30000
+
+[sub_resource type="Resource" id="DroneOption"]
+script = ExtResource("4_pqxpk")
+weapon = ExtResource("Drone")
+sort_order = 3
+starts_unlocked = false
+unlock_requirements = Array[ExtResource("requirement")]([SubResource("Nanobots")])
 
 [sub_resource type="Resource" id="Shield"]
 script = ExtResource("6_shield")
@@ -80,9 +134,13 @@ metadata/_custom_type_script = "uid://c62ptiux8ivvl"
 script = ExtResource("1_ship")
 id = &"meridian"
 display_name = "Meridian"
-loadout = ExtResource("11_loadout")
+loadout = SubResource("Loadout")
+starter_weapon_options = Array[ExtResource("4_pqxpk")]([SubResource("BeamOption"), SubResource("PulseOption"), SubResource("LaserOption"), SubResource("DroneOption")])
 visuals = SubResource("Visuals")
 explosion_scene = ExtResource("12_explosion")
+max_hull = 150.0
+max_shield = 140.0
+max_speed_forward = 280.0
 max_speed_lateral = 45.0
 accel_lateral = 25.0
 metadata/_custom_type_script = "uid://bvxxmlbxopb4b"

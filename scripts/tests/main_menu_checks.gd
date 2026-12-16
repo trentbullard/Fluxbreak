@@ -48,14 +48,16 @@ func _run_checks() -> void:
 	await _check_navigation_and_focus()
 	_check_selection_cascade()
 	await _check_remembered_selection()
-	await _check_static_hangar()
 	await _check_settings_and_upgrades()
 	_check_launch_signals_and_factions()
-	await _check_responsive_controls()
 	await _dispose_menu()
-	_restore_real_selection()
-	await _check_world_launch(false)
-	await _check_world_launch(true)
+	_check_crew_progression()
+	_menu = _create_menu(REAL_ROSTER)
+	await _wait_frames(3)
+	await _check_animated_hangar()
+	await _dispose_menu()
+	await _check_world_launch(false, &"cami", &"shrike", &"laser_mk1")
+	await _check_world_launch(true, &"captain", &"meridian", &"particle_beam_mk1")
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	print("MAIN_MENU_CHECKS: %s (%d assertions, %d failures)" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
@@ -224,28 +226,67 @@ func _check_remembered_selection() -> void:
 	_check(_picker("WeaponContainer/Row/WeaponPicker").get_selected() == 1, "Reopened selectors reflect the remembered weapon")
 	_check(_menu.call("get_practice_faction_id") == &"greys", "Reopening the menu retains the selected faction")
 
-func _check_static_hangar() -> void:
+func _check_displayed_pair(menu: Control, pilot_id: StringName, definition: ShipDef) -> void:
+	var preview: Node = menu.get_node(PREVIEW_PATH)
+	var portrait: Node = preview.get_node("Portrait")
+	var lift: Node = preview.get_node("Bay07/ShipLift")
+	var name_text: String = String(pilot_id).capitalize()
+	var pilot: Node3D = portrait.get_node_or_null(NodePath(name_text)) as Node3D
+	var hull: MeshInstance3D = lift.get_node_or_null("Hull") as MeshInstance3D
+	_check(portrait.get_child_count() == 1 and pilot != null and pilot.is_visible_in_tree(), "Only %s stands in the foreground" % name_text)
+	_check(lift.get_child_count() == 1 and hull != null and hull.is_visible_in_tree(), "One parked hull is on the lift")
+	if pilot != null:
+		var player: AnimationPlayer = pilot.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		_check(player != null and player.has_animation(&"idle") and player.get_animation(&"idle").loop_mode != Animation.LOOP_NONE, "%s has a looping idle" % name_text)
+		var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
+		var head: MeshInstance3D = pilot.get_node("Body/Spine/Look") as MeshInstance3D
+		# A track can play even when a bake has applied world transforms twice.
+		var center: Vector3 = head.get_aabb().get_center()
+		_check(center.length_squared() < 0.04 and camera.is_position_in_frustum(head.to_global(center)), "%s's face stays on its pivot and in frame" % name_text)
+		var bounds: Rect2 = _projected_bounds(camera, pilot.get_node("Body") as MeshInstance3D)
+		var caption: Rect2 = (menu.get_node("PreviewCaption") as Control).get_global_rect()
+		_check(bounds.position.x > caption.end.x and bounds.end.x < camera.get_viewport().get_visible_rect().end.x, "%s and their props clear the caption and right edge" % name_text)
+	if hull != null:
+		var flight: MeshInstance3D = definition.visuals.model_scene.instantiate() as MeshInstance3D
+		_check(hull.mesh == flight.mesh and hull.has_node("Skids") and not flight.has_node("Skids"), "%s shares its flight mesh with skids only in the hangar" % definition.display_name)
+		flight.free()
+	_assert_passive_tree(preview)
+
+func _check_animated_hangar() -> void:
 	_menu.call("show_page", &"hangar")
 	var preview: Node = _menu.get_node(PREVIEW_PATH)
 	var viewport: SubViewport = preview.get_viewport() as SubViewport
 	var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
 	var lift: MeshInstance3D = preview.get_node("Bay07/ShipLift") as MeshInstance3D
 	var orbit: MeshInstance3D = preview.get_node("Bay07/Orbit") as MeshInstance3D
-	var pilot: MeshInstance3D = preview.get_node("Trey") as MeshInstance3D
-	var ship: MeshInstance3D = preview.get_node("HeavyBruiser") as MeshInstance3D
-	var skids: MeshInstance3D = ship.get_node("Skids") as MeshInstance3D
+	var motion: CheckButton = _menu.get_node(BUTTONS + "SettingsControls/Motion") as CheckButton
+	var original_motion: bool = motion.button_pressed
+	var pilots: OptionButton = _picker("PilotContainer/Row/PilotPicker")
+	var ships: OptionButton = _picker("ShipContainer/Row/ShipPicker")
+	var weapons: OptionButton = _picker("WeaponContainer/Row/WeaponPicker")
+	var crew: Array[PilotDef] = REAL_ROSTER.get_pilots()
+	var indices: Dictionary[StringName, int] = {}
+	for index: int in crew.size():
+		indices[crew[index].id] = index
+	# The preceding save fixture restored Laura with a non-default hull.
 	var bruiser: ShipDef = load("res://content/data/ships/heavy_bruiser.tres") as ShipDef
-	var flight: MeshInstance3D = bruiser.visuals.model_scene.instantiate() as MeshInstance3D
-	_check(flight.mesh == ship.mesh and not flight.has_node("Skids"), "Parked and flight Bruisers share the same hull, with skids only in the hangar")
-	flight.free()
-	_assert_passive_tree(preview)
+	_check_displayed_pair(_menu, &"laura", bruiser)
+	motion.button_pressed = false
+	_select_picker(ships, 0)
+	for index: int in crew.size():
+		_select_picker(pilots, index)
+		_check_displayed_pair(_menu, crew[index].id, crew[index].ship)
+	_select_picker(pilots, indices[&"trey"])
+	var pilot: MeshInstance3D = preview.get_node("Portrait/Trey/Body") as MeshInstance3D
+	var ship: MeshInstance3D = lift.get_node("Hull") as MeshInstance3D
+	var skids: MeshInstance3D = ship.get_node("Skids") as MeshInstance3D
 	_check(viewport.own_world_3d and viewport.get_camera_3d() == camera, "Bay 07 uses its own menu camera and world")
 	_check(camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.keep_aspect == Camera3D.KEEP_WIDTH, "Bay 07 preserves horizontal framing as the window changes shape")
-	_check(Vector2(ship.position.x, ship.position.z).is_equal_approx(Vector2(lift.position.x, lift.position.z)), "The ship is centered on the lift's rotation axis")
+	_check(Vector2(ship.position.x, ship.position.z).is_zero_approx(), "The ship is centered on the lift's rotation axis")
 	_check(camera.is_position_in_frustum(lift.global_position) and camera.is_position_in_frustum(orbit.to_global(orbit.get_aabb().get_center())), "Camera includes the lift and orbital backdrop")
 	_check(lift.mesh != null and orbit.mesh != null and not preview.has_node("Bays"), "The imported set replaces the grid")
-	_check(pilot.mesh != null and ship.mesh != null and pilot.is_visible_in_tree() and ship.is_visible_in_tree(), "The static portrait includes a pilot and a parked ship")
-	_check(camera.is_position_in_frustum(pilot.to_global(Vector3.UP * pilot.get_aabb().end.y)) and camera.is_position_in_frustum(ship.global_position), "The pilot's head and ship origin are in frame")
+	var head: MeshInstance3D = pilot.get_node("Spine/Look") as MeshInstance3D
+	_check(camera.is_position_in_frustum(head.to_global(head.get_aabb().get_center())) and camera.is_position_in_frustum(ship.global_position), "The pilot's head and ship origin are in frame")
 	var gallery: MeshInstance3D = preview.get_node("Bay07/FlightDeck") as MeshInstance3D
 	var floor_y: float = (gallery.global_transform * gallery.get_aabb()).end.y
 	# Blender's lift origin is below the flat pan; its raised trim extends above it.
@@ -253,18 +294,48 @@ func _check_static_hangar() -> void:
 	_check(absf((pilot.global_transform * pilot.get_aabb()).position.y - floor_y) < 0.001, "Trey stands on the gallery floor")
 	_check(absf((skids.global_transform * skids.get_aabb()).position.y - pan_y) < 0.001, "Bruiser skids sit on the lift's raised deck")
 	var pose: Transform3D = camera.global_transform
-	var mesh_count: int = preview.find_children("*", "MeshInstance3D", true, false).size()
-	var ships: OptionButton = _picker("ShipContainer/Row/ShipPicker")
+	var parked: Transform3D = lift.transform
+	var resting_head: Transform3D = head.global_transform
+	await _check_responsive_controls()
+	_check(lift.transform.is_equal_approx(parked) and head.global_transform.is_equal_approx(resting_head), "Reduced motion holds the approved pose across page changes and resizing")
+
+	_menu.call("show_page", &"hangar")
+	_select_picker(pilots, indices[&"cami"])
+	var player: AnimationPlayer = preview.get_node("Portrait/Cami/AnimationPlayer") as AnimationPlayer
+	head = preview.get_node("Portrait/Cami/Body/Spine/Look") as MeshInstance3D
+	resting_head = head.global_transform
+	motion.button_pressed = true
+	await _wait_frames(24)
+	_check(viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS and not lift.basis.is_equal_approx(parked.basis), "Animate hangar turns the lift and renders it continuously")
+	_check(player.is_playing() and not head.global_transform.is_equal_approx(resting_head), "Idle motion actually moves the pilot")
+	ship = lift.get_node("Hull") as MeshInstance3D
+	var idle_time: float = player.current_animation_position
+	_select_picker(weapons, 1)
+	_check(GameFlow.get_selected_weapon().get_weapon_id() == &"pulse_mk1", "An alternate starter is selected without changing the hull")
+	_select_picker(weapons, 0)
+	_menu.call("show_page", &"play")
+	_menu.call("show_page", &"hangar")
+	_check(lift.get_node("Hull") == ship and preview.get_node("Portrait/Cami/AnimationPlayer") == player and is_equal_approx(idle_time, player.current_animation_position), "Page and weapon changes do not restart the scene")
+
 	_select_picker(ships, 1)
-	_select_picker(ships, 0)
-	_select_picker(ships, 1)
+	await _wait_frames(18)
+	_check(lift.position.y < parked.origin.y - 0.01, "The departing ship descends on the lift")
+	_select_picker(pilots, indices[&"roman"])
 	await _wait_frames(3)
+	_select_picker(pilots, indices[&"captain"])
+	await _wait_frames(110)
 	var caption: Label = _menu.get_node("PreviewCaption/Margin/Names/ShipName") as Label
-	_check(GameFlow.get_selected_ship() == _ship_b and caption.text == _ship_b.get_display_name_or_default().to_upper(), "Rapid selection updates the loadout and caption independently of the set")
+	_check(caption.text == "MERIDIAN" and is_equal_approx(lift.position.y, parked.origin.y), "Latest selection reaches deck height and matches the caption")
+	_check_displayed_pair(_menu, &"captain", crew[indices[&"captain"]].ship)
 	_check(camera.global_transform.is_equal_approx(pose) and viewport.get_camera_3d() == camera, "Loadout changes leave the cinematic shot fixed")
-	_check(preview.find_children("*", "MeshInstance3D", true, false).size() == mesh_count and preview.get_node("Trey") == pilot and preview.get_node("HeavyBruiser") == ship, "Changing loadout leaves the staged models in place without spawning more bays")
+	# Restore Cami's first ship for the campaign launch below.
+	_select_picker(pilots, indices[&"cami"])
 	_select_picker(ships, 0)
-	_assert_passive_tree(preview)
+	await _wait_frames(8)
+	motion.button_pressed = false
+	_check_displayed_pair(_menu, &"cami", crew[indices[&"cami"]].ship)
+	_check(is_equal_approx(lift.position.y, parked.origin.y), "Disabling motion during a swap immediately parks the selected hull")
+	motion.button_pressed = original_motion
 	_check(not GameFlow._run_active, "Preview navigation cannot start combat")
 
 func _projected_bounds(camera: Camera3D, model: MeshInstance3D) -> Rect2:
@@ -283,8 +354,8 @@ func _projected_bounds(camera: Camera3D, model: MeshInstance3D) -> Rect2:
 func _check_hangar_framing() -> void:
 	var preview: Node = _menu.get_node(PREVIEW_PATH)
 	var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
-	var hull: Rect2 = _projected_bounds(camera, preview.get_node("HeavyBruiser") as MeshInstance3D)
-	var pilot: Rect2 = _projected_bounds(camera, preview.get_node("Trey") as MeshInstance3D)
+	var hull: Rect2 = _projected_bounds(camera, preview.get_node("Bay07/ShipLift/Hull") as MeshInstance3D)
+	var pilot: Rect2 = _projected_bounds(camera, preview.get_node("Portrait/Trey/Body") as MeshInstance3D)
 	var controls: Rect2 = (_menu.get_node("CenterContainer") as Control).get_global_rect()
 	var caption: Rect2 = (_menu.get_node("PreviewCaption") as Control).get_global_rect()
 	var screen: Rect2 = camera.get_viewport().get_visible_rect()
@@ -321,6 +392,8 @@ func _check_settings_and_upgrades() -> void:
 	_check(is_equal_approx(volume.value, test_volume), "Master volume preference survives menu recreation")
 	_check(is_equal_approx(AudioServer.get_bus_volume_linear(0), test_volume / 100.0), "Reopened menus apply the saved volume to the audio bus")
 	_check(not motion.button_pressed, "Reduced motion preference survives menu recreation")
+	var preview: Node = _menu.get_node(PREVIEW_PATH)
+	_check(not preview.is_processing() and (preview.get_viewport() as SubViewport).render_target_update_mode != SubViewport.UPDATE_ALWAYS, "Restored reduced motion stops continuous playback and rendering")
 	_menu.call("show_page", &"hangar")
 	camera = _menu.get_node(PREVIEW_PATH).get_node("Camera3D") as Camera3D
 	_select_picker(_picker("ShipContainer/Row/ShipPicker"), 1)
@@ -390,25 +463,122 @@ func _check_responsive_controls() -> void:
 	get_tree().root.size = old_size
 	await _wait_frames(2)
 
-func _restore_real_selection() -> void:
+func _load_crew_save(save: ConfigFile) -> void:
+	_check(save.save(GameFlow.SAVE_PATH) == OK, "Write isolated crew fixture")
 	GameFlow._cached_roster = REAL_ROSTER
-	var pilot: PilotDef = REAL_ROSTER.get_pilots()[0]
-	GameFlow.set_selected_pilot(pilot)
-	GameFlow.set_selected_ship(pilot.ship)
-	var weapons: Array[ShipStarterWeaponOptionDef] = GameFlow.get_starter_weapon_options(pilot.ship)
-	for option: ShipStarterWeaponOptionDef in weapons:
-		if GameFlow.is_weapon_option_unlocked(option):
-			GameFlow.set_selected_weapon(option.weapon)
-			break
+	GameFlow.selected_pilot = null
+	GameFlow._load_user_data()
+	GameFlow._ensure_default_pilot()
 
-func _check_world_launch(short_practice: bool) -> void:
+func _check_crew_progression() -> void:
+	var save: ConfigFile = ConfigFile.new()
+	save.set_value("meta", "save_schema_version", 2)
+	_load_crew_save(save)
+	_check(GameFlow.selected_pilot.id == &"laura" and GameFlow.get_selected_ship().id == &"starter_fighter", "New games start with Laura in the Fighter")
+	_check_crew_unlocks([&"laura"], [&"starter_fighter"])
+
+	# Old profiles must retain their earned unlocks without lending the saved
+	# Fighter to every pilot who has never picked a ship.
+	save.set_value("meta", "selected_pilot_id", "rookie")
+	save.set_value("meta", "selected_ship_id", "starter_fighter")
+	save.set_value("pilot_stats.rookie", "highest_wave_reached", 10)
+	save.set_value("pilot_stats.ace", "highest_wave_reached", 14)
+	_load_crew_save(save)
+	_check_crew_unlocks([&"laura", &"trey", &"cami"], [&"starter_fighter", &"heavy_bruiser", &"shrike"])
+	save.set_value("pilot_stats.ace", "highest_wave_reached", 15)
+	save.set_value("meta_stats.pilot.ace", "kills", 37)
+	save.set_value("boss_stats.pilot.technician.test_boss", "kills", 2)
+	_load_crew_save(save)
+	_check_crew_unlocks([&"laura", &"trey", &"cami", &"roman", &"captain"], [&"starter_fighter", &"heavy_bruiser", &"shrike", &"meridian"])
+	_check(GameFlow.get_meta_stat_value(&"kills", &"trey") == 37 and GameFlow.get_boss_stats(&"test_boss", &"roman").kills == 2, "Legacy pilot and boss statistics follow their new identities")
+	save.set_value("pilot_stats.technician", "death_runs", 1)
+	_load_crew_save(save)
+	var pairs: Dictionary = {&"laura": &"starter_fighter", &"trey": &"heavy_bruiser", &"roman": &"drone_carrier", &"cami": &"shrike", &"captain": &"meridian"}
+	for pilot: PilotDef in GameFlow.get_all_pilots():
+		if not pairs.has(pilot.id) or not GameFlow.is_pilot_unlocked(pilot):
+			continue
+		GameFlow.set_selected_pilot(pilot)
+		_check(GameFlow.get_selected_ship().id == pairs[pilot.id], "%s starts with the canonical ship" % pilot.display_name)
+		var available: Array[StringName] = []
+		for option: PilotStarterShipOptionDef in GameFlow.get_starter_ship_options(pilot):
+			if GameFlow.is_ship_option_unlocked(option):
+				available.append(option.get_ship_id())
+		_check(available.size() == 5, "%s can fly all five unlocked hulls" % pilot.display_name)
+	# Restore a non-default ship and verify a second save/load keeps it.
+	save.set_value("meta", "selected_pilot_id", "ace")
+	save.set_value("meta", "selected_ship_id", "heavy_bruiser")
+	save.set_value("pilot_ship_selection.rookie", "selected_ship_id", "heavy_bruiser")
+	_load_crew_save(save)
+	_check(GameFlow.selected_pilot.id == &"trey", "Legacy active pilot survives the roster change")
+	GameFlow.set_selected_pilot(GameFlow.get_all_pilots()[0])
+	# Exported 0.5.8.1 shares this save. It must see the same records rather
+	# than creating a second set of pilot statistics when switching builds.
+	var persisted: ConfigFile = ConfigFile.new()
+	_check(persisted.load(GameFlow.SAVE_PATH) == OK, "Read updated crew save")
+	_check(persisted.get_value("meta", "selected_pilot_id", "") == "rookie" and persisted.get_value("pilot_ship_selection.rookie", "selected_ship_id", "") == "heavy_bruiser", "Previous builds recognize the selected pilot and hull")
+	_check(persisted.get_value("pilot_stats.rookie", "highest_wave_reached", 0) == 10 and persisted.get_value("meta_stats.pilot.ace", "kills", 0) == 37 and persisted.get_value("boss_stats.pilot.technician.test_boss", "kills", 0) == 2, "Previous builds can still read unlock, combat and boss records")
+	GameFlow.selected_pilot = null
+	GameFlow._load_user_data()
+	GameFlow._ensure_default_pilot()
+	_check(GameFlow.selected_pilot.id == &"laura" and GameFlow.get_selected_ship().id == &"heavy_bruiser", "An explicit hull choice survives migration and reloading")
+
+func _check_crew_unlocks(pilots: Array[StringName], ships: Array[StringName]) -> void:
+	var crew: Array[PilotDef] = GameFlow.get_all_pilots()
+	_check(crew.size() == 5, "The selectable roster contains the five crew members")
+	for pilot: PilotDef in crew:
+		_check(GameFlow.is_pilot_unlocked(pilot) == pilots.has(pilot.id), "Pilot progression: %s" % pilot.display_name)
+	var options: Array[PilotStarterShipOptionDef] = GameFlow.get_starter_ship_options(crew[0])
+	_check(options.size() == 5, "Laura can see all five hulls")
+	for option: PilotStarterShipOptionDef in options:
+		_check(GameFlow.is_ship_option_unlocked(option) == ships.has(option.get_ship_id()), "Ship progression: %s" % option.get_display_name_or_default())
+
+func _check_world_launch(short_practice: bool, pilot_id: StringName, ship_id: StringName, weapon_id: StringName) -> void:
 	var world: Node3D = WORLD_SCENE.instantiate() as Node3D
 	get_tree().root.add_child(world)
 	get_tree().current_scene = world
 	await _wait_frames(3)
 	var menu: Control = world.get_node("MainMenuOverlay") as Control
 	_check(menu.call("get_current_page") == &"home" and get_tree().paused, "Actual world starts paused at Home")
+	var preview: Node = menu.get_node(PREVIEW_PATH)
+	var motion: CheckButton = menu.get_node(BUTTONS + "SettingsControls/Motion") as CheckButton
+	var original_motion: bool = motion.button_pressed
+	motion.button_pressed = true
+	menu.call("show_page", &"hangar")
+	var picker: OptionButton = menu.get_node(BUTTONS + "PilotContainer/Row/PilotPicker") as OptionButton
+	var crew: Array[PilotDef] = GameFlow.get_all_pilots()
+	var ship: Ship = world.get_node("Ship") as Ship
+	if not short_practice:
+		# Removing Roman's second bay must also release its off-tree drone stats.
+		# The isolated runner fails on any leaked objects at shutdown.
+		for index: int in crew.size():
+			if crew[index].id == &"roman":
+				_select_picker(picker, index)
+				break
+		_check(ship.hardpoint_manager.get_weapon_count() == 2 and ship.get_equipped_weapon_ids() == [&"drone_bay_mk1"], "Roman starts with two drone bays")
+		var ship_picker: OptionButton = menu.get_node(BUTTONS + "ShipContainer/Row/ShipPicker") as OptionButton
+		var options: Array[PilotStarterShipOptionDef] = GameFlow.get_starter_ship_options(GameFlow.selected_pilot)
+		for index: int in options.size():
+			if options[index].ship == BASE_SHIP:
+				_select_picker(ship_picker, index)
+				break
+		await _wait_frames(2)
+		_check(ship.hardpoint_manager.get_weapon_count() == 1 and ship.get_equipped_weapon_ids() == [&"pulse_mk1"], "Switching from Roman's carrier to Fighter leaves just one pulse mount")
+	for index: int in crew.size():
+		if crew[index].id == pilot_id and not picker.is_item_disabled(index):
+			_select_picker(picker, index)
+			break
+	_check(GameFlow.selected_pilot.id == pilot_id and GameFlow.get_selected_ship().id == ship_id, "Picker selects %s / %s" % [pilot_id, ship_id])
+	var caption: Label = menu.get_node("PreviewCaption/Margin/Names/PilotName") as Label
+	var summary: Label = menu.get_node(BUTTONS + "LoadoutSummary") as Label
+	var pair_text: String = "2× Laser Bolt Mk I" if ship_id == &"shrike" else "2× Particle Beam Mk I"
+	_check(caption.text.contains(pair_text) and summary.text.contains(pair_text), "The hangar and launch summary show both starting mounts for %s" % ship_id)
 	menu.call("show_page", &"play")
+	await _wait_frames(110)
+	_check_displayed_pair(menu, pilot_id, GameFlow.get_selected_ship())
+	var lift: Node3D = preview.get_node("Bay07/ShipLift") as Node3D
+	var pose: Transform3D = lift.transform
+	await _wait_frames(5)
+	_check(not pose.is_equal_approx(lift.transform), "The turntable runs while gameplay is paused")
 	menu.call("set_practice_faction_id", &"greys")
 	var launch_button: Button = menu.get_node(BUTTONS + ("MercPracticeContainer/MercPractice" if short_practice else "PracticeContainer/Practice")) as Button
 	launch_button.pressed.emit()
@@ -417,9 +587,23 @@ func _check_world_launch(short_practice: bool) -> void:
 	_check(run != null and run.enemy_faction != null and (not short_practice or run.enemy_faction.get_faction_id() == &"greys"), "Actual Campaign resolves a random faction while Practice uses the selected Greys")
 	_check(menu.call("get_practice_faction_id") == &"greys", "Actual launch preserves the Practice selector preference")
 	_check(not menu.visible and not get_tree().paused and (world.get_node("Ship") as Ship).visible, "Actual launch hides the menu and enables the playing ship")
+	var weapons: Array[WeaponDef] = ship.hardpoint_manager.get_weapons()
+	_check(weapons.size() == 2 and weapons[0].get_weapon_id() == weapon_id and weapons[1].get_weapon_id() == weapon_id, "%s launches with two %s" % [ship_id, weapon_id])
+	var mounts: Array[TurretAssembly] = ship.hardpoint_manager.get_turret_assemblies()
+	_check(mounts.size() >= 2 and mounts[0].get_parent().name == &"WingLT" and mounts[1].get_parent().name == &"WingRT", "Both starting weapons attach to the wing sockets")
+	if ship_id == &"shrike":
+		_check(ship.hull < 100.0 and ship.shield < 100.0 and ship.eff_max_speed_forward > 340.0, "Shrike trades defenses for speed")
+	else:
+		_check(ship.hull >= 140.0 and ship.shield > 110.0 and ship.eff_max_speed_forward < 340.0, "Meridian trades speed for heavy defenses")
 	_check((world.get_node("HUD") as CanvasLayer).visible, "Actual launch enables the gameplay HUD")
 	_check(not menu.get_node(PREVIEW_PATH).is_processing(), "Launching a run stops the hidden hangar preview")
 	_check((menu.get_node("HangarBackground/HangarViewport") as SubViewport).render_target_update_mode == SubViewport.UPDATE_DISABLED, "Launching a run stops hidden hangar rendering")
+	pose = lift.transform
+	var head: Node3D = preview.get_node("Portrait/%s/Body/Spine/Look" % String(pilot_id).capitalize()) as Node3D
+	var head_pose: Transform3D = head.global_transform
+	await _wait_frames(5)
+	_check(pose.is_equal_approx(lift.transform) and head_pose.is_equal_approx(head.global_transform), "Hidden ship and pilot both stop moving")
+	motion.button_pressed = original_motion
 	GameFlow._run_active = false
 	GameFlow._clear_run_progression()
 	get_tree().paused = false

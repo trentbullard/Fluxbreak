@@ -70,7 +70,7 @@ Combat targeting and firing are handled automatically by the ship's weapon syste
 
 - Engine: Godot 4.7.2
 - Language: typed GDScript
-- Project version: `0.5.8.1`
+- Project version: `0.5.9`
 
 ## Running The Project
 
