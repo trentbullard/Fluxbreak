@@ -9,6 +9,9 @@ signal restart_requested
 signal menu_requested
 signal quit_requested
 
+const MUSIC_RELEASE_TIMEOUT_MS: int = 350
+
+var _quitting: bool = false
 var _was_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 var is_paused: bool = false
 var default_weapon: WeaponDef
@@ -21,6 +24,9 @@ func _ready() -> void:
 	restart_requested.connect(_on_restart)
 	menu_requested.connect(_on_menu)
 	quit_requested.connect(_on_quit)
+	# Window close must use the same cleanup as the two Quit buttons.
+	get_tree().auto_accept_quit = false
+	get_tree().root.close_requested.connect(_on_quit)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
@@ -30,14 +36,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_pause()
 
 func _is_main_menu_active() -> bool:
+	var menu: CanvasItem = _get_main_menu()
+	return menu != null and menu.visible
+
+func _get_main_menu() -> CanvasItem:
 	var cs: Node = get_tree().current_scene
 	if cs == null:
-		return false
+		return null
 	if cs.name == "MainMenu":
-		return true
-
-	var main_menu_overlay: CanvasItem = cs.get_node_or_null("MainMenuOverlay") as CanvasItem
-	return main_menu_overlay != null and main_menu_overlay.visible
+		return cs as CanvasItem
+	return cs.get_node_or_null(^"MainMenuOverlay") as CanvasItem
 
 func _is_sector_briefing_open() -> bool:
 	for node: Node in get_tree().get_nodes_in_group("sector_briefing_modal"):
@@ -90,4 +98,17 @@ func _on_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
 
 func _on_quit() -> void:
-	get_tree().quit()
+	if _quitting:
+		return
+	_quitting = true
+	var tree: SceneTree = get_tree()
+	tree.root.gui_disable_input = true
+	var menu: CanvasItem = _get_main_menu()
+	if menu != null and menu.has_method(&"stop_menu_music"):
+		var playback: WeakRef = menu.call(&"stop_menu_music") as WeakRef
+		# stop() returns before the mixer drops its reference. Poll without
+		# retaining the voice, even while the menu has paused the scene tree.
+		var deadline: int = Time.get_ticks_msec() + MUSIC_RELEASE_TIMEOUT_MS
+		while playback != null and playback.get_ref() != null and Time.get_ticks_msec() < deadline:
+			await tree.process_frame
+	tree.quit()

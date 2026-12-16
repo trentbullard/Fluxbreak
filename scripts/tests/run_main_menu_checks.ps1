@@ -33,3 +33,16 @@ if (Select-String -LiteralPath $logPath -Pattern 'SCRIPT ERROR:|ERROR:|WARNING:|
 if (-not (Select-String -LiteralPath $logPath -Pattern 'MAIN_MENU_CHECKS: PASS' -Quiet)) {
     throw 'Main menu checks did not reach their success marker.'
 }
+
+# These checks quit the engine themselves. The frame limit is a watchdog,
+# not the mechanism under test. Don't accelerate the audio mixer's clock.
+foreach ($mode in @('exit', 'window', 'pause', 'timeout')) {
+    $logPath = Join-Path $validationRoot "menu_shutdown_$mode.log"
+    & $GodotExe --headless --path $validationRoot --max-fps 120 --quit-after 600 --scene 'res://scripts/tests/menu_shutdown_checks.tscn' -- $mode *> $logPath
+    $checkExit = $LASTEXITCODE
+    Get-Content -LiteralPath $logPath
+    if ($checkExit -ne 0 -or (Select-String -LiteralPath $logPath -Pattern 'ERROR:|WARNING:|leaked' -Quiet) -or
+        -not (Select-String -LiteralPath $logPath -Pattern 'MENU_SHUTDOWN: PASS' -Quiet)) {
+        throw "Menu shutdown check failed: $mode."
+    }
+}

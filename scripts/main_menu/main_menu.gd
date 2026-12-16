@@ -82,6 +82,7 @@ var _available_pilots: Array[PilotDef] = []
 var _available_ship_options: Array[PilotStarterShipOptionDef] = []
 var _available_weapon_options: Array[ShipStarterWeaponOptionDef] = []
 var _music_tween: Tween
+var _stopping_playback: WeakRef
 var _suppress_picker_callbacks: bool = false
 var _current_page: StringName = &"home"
 var _menu_initialized: bool = false
@@ -172,7 +173,7 @@ func _on_visibility_changed() -> void:
 		if _has_connected_controller():
 			call_deferred("_focus_default_control")
 	else:
-		_stop_music()
+		stop_menu_music()
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -506,12 +507,15 @@ func _start_music() -> void:
 		music.play()
 	_fade_in_music()
 
-func _stop_music() -> void:
+## Keep the last voice observable if Quit follows immediately after hiding the menu.
+func stop_menu_music() -> WeakRef:
 	if _music_tween != null:
 		_music_tween.kill()
 		_music_tween = null
-	if music.playing:
+	if music.has_stream_playback():
+		_stopping_playback = weakref(music.get_stream_playback())
 		music.stop()
+	return _stopping_playback
 
 func _on_practice_pressed() -> void:
 	_apply_current_pilot_selection(false)
@@ -618,7 +622,7 @@ func _set_main_menu_content_visible(p_visible: bool) -> void:
 	_navigation_hint.visible = p_visible
 
 func _on_exit_pressed() -> void:
-	get_tree().quit()
+	PauseManager.quit_requested.emit()
 
 func _refresh_pilot_picker() -> void:
 	pilot_picker.clear()
