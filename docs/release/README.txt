@@ -1,6 +1,6 @@
 FLUXBREAK - PLAYER README
 
-Version: 0.5.8
+Version: 0.5.8.1
 Support: p4ndepravity@gmail.com
 
 INSTALLATION
