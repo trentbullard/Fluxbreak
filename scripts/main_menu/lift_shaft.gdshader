@@ -19,7 +19,7 @@ void fragment() {
 	steel *= 0.42 + 0.58 * step(0.055, seam);
 	steel *= 1.0 - 0.66 * step(0.39, rail) + 0.9 * step(0.47, rail);
 	float strip = (1.0 - smoothstep(0.21, 0.23, rail)) * (1.0 - smoothstep(0.026, 0.055, seam));
-	vec3 lamp = mix(vec3(0.10, 0.48, 0.64), vec3(1.35, 0.39, 0.075), mod(floor(section), 2.0));
+	vec3 lamp = mix(vec3(0.055, 0.21, 0.39), vec3(0.85, 0.09, 0.025), mod(floor(section), 2.0));
 	ALBEDO = vec3(0.10, 0.14, 0.16) * steel;
 	ROUGHNESS = 0.75;
 	METALLIC = 0.48;

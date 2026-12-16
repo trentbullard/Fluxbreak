@@ -20,21 +20,21 @@ radial_segments = 96
 background_mode = 1
 background_color = Color(0.009, 0.016, 0.025, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.41, 0.53, 0.62, 1)
-ambient_light_energy = 0.75
+ambient_light_color = Color(0.32, 0.425, 0.57, 1)
+ambient_light_energy = 0.56
 reflected_light_source = 1
 tonemap_mode = 4
-tonemap_exposure = 0.97
+tonemap_exposure = 0.84
 adjustment_enabled = true
-adjustment_contrast = 1.07
-adjustment_saturation = 1.1
+adjustment_contrast = 1.035
+adjustment_saturation = 0.86
 ssao_enabled = true
 ssao_radius = 0.6
 ssao_intensity = 2.0
 glow_enabled = true
-glow_intensity = 0.45
+glow_intensity = 0.36
 glow_strength = 0.85
-glow_hdr_threshold = 1.5
+glow_hdr_threshold = 1.35
 
 [node name="HangarPreview" type="Node3D"]
 script = ExtResource("2_stage")
@@ -65,60 +65,60 @@ far = 850.0
 
 [node name="LiftSkylight" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(1, 0, 0, 0, 0.10254885, 0.99472797, 0, -0.99472797, 0.10254885, -0.43000001, 11, -13)
-light_color = Color(0.90196077, 0.90980391, 0.87450979, 1)
-light_energy = 56.5
+light_color = Color(0.68, 0.83, 1, 1)
+light_energy = 52.0
 light_specular = 0.07
 shadow_enabled = true
 shadow_blur = 2.0
 spot_range = 27.0
 spot_attenuation = 1.4
-spot_angle = 64.0
-spot_angle_attenuation = 0.85
+spot_angle = 38.0
+spot_angle_attenuation = 1.25
 
 [node name="LiftAmber" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.62469524, -0.30814847, 0.71749592, 0, 0.91884327, 0.39462265, -0.78086865, 0.24651887, -0.57399702, 8, 7, -22)
-light_color = Color(1, 0.58823529, 0.23921569, 1)
-light_energy = 53.049
+light_color = Color(1, 0.265, 0.125, 1)
+light_energy = 46.0
 light_specular = 0.07
 spot_range = 26.0
 spot_attenuation = 1.4
-spot_angle = 58.0
+spot_angle = 41.0
 spot_angle_attenuation = 0.85
 
 [node name="LiftCyan" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.61394054, 0.28699306, -0.73533118, 0, 0.93156278, 0.36358047, 0.78935224, 0.2232168, -0.57192415, -9, 6.3000002, -18)
-light_color = Color(0.49019608, 0.85490196, 0.86666666, 1)
-light_energy = 66.515
+light_color = Color(0.51, 0.72, 0.96, 1)
+light_energy = 73.0
 light_specular = 0.07
 spot_range = 28.0
 spot_attenuation = 1.4
-spot_angle = 65.0
+spot_angle = 53.0
 spot_angle_attenuation = 0.85
 
 [node name="Canopy" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.98128194, 0.075970188, -0.1769584, 0, 0.91889882, 0.39449328, 0.1925766, -0.38710913, 0.90169883, -2, 6.3000002, -6)
-light_color = Color(0.90588235, 0.98039215, 1, 1)
-light_energy = 16.663
+light_color = Color(0.71, 0.87, 1, 1)
+light_energy = 20.0
 light_specular = 0.012
 spot_range = 19.0
 spot_attenuation = 1.4
-spot_angle = 60.0
+spot_angle = 49.0
 spot_angle_attenuation = 0.85
 
 [node name="Apron" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.70710677, 0.15605485, -0.68967158, 0, 0.97534287, 0.22069489, 0.70710677, -0.15605484, 0.68967158, -8, 3.3, -4)
-light_color = Color(1, 0.66666666, 0.43921568, 1)
-light_energy = 14.449
+light_color = Color(0.48, 0.57, 0.7, 1)
+light_energy = 6.0
 light_specular = 0.012
 spot_range = 17.0
 spot_attenuation = 1.4
-spot_angle = 60.0
+spot_angle = 50.0
 spot_angle_attenuation = 0.85
 
 [node name="LiftFill" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.99688584, -0.023823956, -0.075173303, 0, 0.95327252, -0.30211172, 0.078858137, 0.30117089, 0.95030391, -0.95999998, 0.37000001, -7.3000002)
-light_color = Color(0.42352941, 0.7882353, 1, 1)
-light_energy = 1.360
+light_color = Color(0.52, 0.72, 0.96, 1)
+light_energy = 2.9
 light_specular = 0.07
 spot_range = 12.0
 spot_attenuation = 1.4
@@ -127,8 +127,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Gallery" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.48191875, -0.32140705, 0.81513912, 0, 0.93029487, 0.36681265, -0.87621593, -0.17677391, 0.44832653, -1, 18, -47)
-light_color = Color(0.77647059, 0.7254902, 0.6509804, 1)
-light_energy = 177.114
+light_color = Color(0.42, 0.53, 0.72, 1)
+light_energy = 76.0
 light_specular = 0.012
 spot_range = 64.0
 spot_attenuation = 1.4
@@ -137,8 +137,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Trusses" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.63059252, 0.36536074, 0.68473685, 0, 0.88226318, -0.47075647, -0.77611405, 0.29685548, 0.55634862, -2, 8, -99)
-light_color = Color(0.56078431, 0.7137255, 0.72941177, 1)
-light_energy = 220.744
+light_color = Color(0.36, 0.48, 0.63, 1)
+light_energy = 88.0
 light_specular = 0.012
 spot_range = 78.0
 spot_attenuation = 1.4
@@ -147,8 +147,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Gate" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.96707457, -0.074331157, 0.24339615, 0, 0.95639533, 0.29207534, -0.25449324, 0.28245866, -0.92490554, 15, 18, -147)
-light_color = Color(0.49803922, 0.78431373, 1, 1)
-light_energy = 95.613
+light_color = Color(0.31, 0.48, 0.75, 1)
+light_energy = 51.0
 light_specular = 0.012
 spot_range = 92.0
 spot_attenuation = 1.4
@@ -158,7 +158,7 @@ spot_angle_attenuation = 0.85
 [node name="Runway" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.99122793, 0.096019924, -0.090815306, 0, 0.68714255, 0.72652257, 0.1321637, -0.72014946, 0.68111491, 28, 17, -55)
 light_color = Color(0.52156863, 0.62352942, 0.75294116, 1)
-light_energy = 276.068
+light_energy = 90.0
 light_specular = 0.012
 spot_range = 74.0
 spot_attenuation = 1.4
@@ -167,8 +167,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Mooring" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.92847669, 0.28599074, -0.23693958, 0, 0.63797927, 0.77005357, 0.37139073, 0.71497679, -0.59234881, -11, 7, -35)
-light_color = Color(0.63529412, 0.90980391, 1, 1)
-light_energy = 55.293
+light_color = Color(0.66, 0.74, 0.93, 1)
+light_energy = 44.0
 light_specular = 0.012
 spot_range = 32.0
 spot_attenuation = 1.4
@@ -177,8 +177,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Tractor" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.94868326, -0.2346406, 0.21199958, 0, 0.67040145, 0.74199855, -0.31622782, -0.70392162, 0.63599867, -7, 4, -20)
-light_color = Color(1, 0.77254901, 0.51764707, 1)
-light_energy = 18.658
+light_color = Color(0.54, 0.68, 0.82, 1)
+light_energy = 7.4
 light_specular = 0.012
 shadow_enabled = true
 shadow_blur = 2.0
@@ -189,8 +189,8 @@ spot_angle_attenuation = 0.85
 
 [node name="PortBerth" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(1, 0, 0, 0, 0.44721371, 0.89442712, 0, -0.89442712, 0.44721371, -9, 8, -47)
-light_color = Color(1, 0.74117648, 0.45490196, 1)
-light_energy = 57.647
+light_color = Color(0.81, 0.28, 0.18, 1)
+light_energy = 19.2
 light_specular = 0.012
 spot_range = 23.0
 spot_attenuation = 1.4
@@ -199,8 +199,8 @@ spot_angle_attenuation = 0.85
 
 [node name="StarboardBerth" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(1, 0, 0, 0, 0.44721371, 0.89442712, 0, -0.89442712, 0.44721371, 33, 8, -47)
-light_color = Color(1, 0.74117648, 0.45490196, 1)
-light_energy = 57.647
+light_color = Color(0.81, 0.28, 0.18, 1)
+light_energy = 19.2
 light_specular = 0.012
 spot_range = 23.0
 spot_attenuation = 1.4
@@ -209,8 +209,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Stores" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.95003176, -0.10387191, 0.29436424, 0, 0.94301182, 0.33275929, -0.31215331, -0.31613189, 0.89589113, -11.2, 9.8999996, -35)
-light_color = Color(1, 0.81960783, 0.61960784, 1)
-light_energy = 16.500
+light_color = Color(0.5, 0.66, 0.83, 1)
+light_energy = 7.4
 light_specular = 0.012
 spot_range = 14.0
 spot_attenuation = 1.4
@@ -219,8 +219,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Workshop" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.99800044, -0.042706043, 0.046597052, 0, 0.73721659, 0.6756565, -0.063206732, -0.6743055, 0.73574251, -7.6199999, 6.3099999, -40)
-light_color = Color(1, 0.80000001, 0.55294118, 1)
-light_energy = 28.495
+light_color = Color(0.98, 0.43, 0.24, 1)
+light_energy = 10.0
 light_specular = 0.012
 spot_range = 16.0
 spot_attenuation = 1.4
@@ -229,8 +229,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Carts" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.98120457, 0.13537905, -0.13751391, 0, 0.71261686, 0.70155346, 0.19297037, 0.68836749, -0.69922292, -9.1199999, 4.1399999, -29)
-light_color = Color(0.92549019, 0.77254901, 0.5372549, 1)
-light_energy = 18.092
+light_color = Color(0.62, 0.74, 0.85, 1)
+light_energy = 8.7
 light_specular = 0.012
 spot_range = 11.0
 spot_attenuation = 1.4
@@ -239,8 +239,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Hoist" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.99207306, 0.05876945, 0.11107314, 0, 0.88389975, -0.46767643, -0.12566261, 0.46396917, 0.8768931, -3.0999999, 15, -54)
-light_color = Color(0.99607843, 0.70196079, 0.43921568, 1)
-light_energy = 92.380
+light_color = Color(0.44, 0.6, 0.77, 1)
+light_energy = 47.0
 light_specular = 0.012
 spot_range = 36.0
 spot_attenuation = 1.4
@@ -249,8 +249,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Track" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.89442718, 0.39036003, -0.21821795, 0, 0.48795012, 0.87287152, 0.44721362, -0.78071999, 0.43643582, -1, 8, -74)
-light_color = Color(1, 0.68627451, 0.41960785, 1)
-light_energy = 105.900
+light_color = Color(0.42, 0.54, 0.71, 1)
+light_energy = 33.0
 light_specular = 0.012
 spot_range = 40.0
 spot_attenuation = 1.4
@@ -259,8 +259,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Loading" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.76856148, -0.30401948, 0.5629257, 0, 0.87987959, 0.47519672, -0.63977593, -0.36521786, 0.67624158, -6.1999998, 3.0999999, -22.51)
-light_color = Color(0.98431374, 0.87450979, 0.65490196, 1)
-light_energy = 7.671
+light_color = Color(0.85, 0.32, 0.16, 1)
+light_energy = 3.0
 light_specular = 0.012
 spot_range = 11.0
 spot_attenuation = 1.4
@@ -269,8 +269,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Conveyor" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.89442718, 0.30406946, -0.3279357, 0, 0.73328638, 0.6799199, 0.44721365, -0.6081388, 0.65587127, 29, 6.6199999, -33)
-light_color = Color(1, 0.82352942, 0.58039214, 1)
-light_energy = 48.469
+light_color = Color(0.75, 0.45, 0.26, 1)
+light_energy = 12.0
 light_specular = 0.012
 spot_range = 18.0
 spot_attenuation = 1.4
@@ -279,8 +279,8 @@ spot_angle_attenuation = 0.85
 
 [node name="Service" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.98639393, 0.09188652, 0.13632283, 0, 0.82921916, -0.5589236, -0.16439904, 0.55131882, 0.81793672, -6, 13, -31)
-light_color = Color(0.89411765, 0.74509804, 0.5372549, 1)
-light_energy = 24.853
+light_color = Color(0.63, 0.73, 0.85, 1)
+light_energy = 9.0
 light_specular = 0.012
 spot_range = 16.0
 spot_attenuation = 1.4
@@ -289,8 +289,8 @@ spot_angle_attenuation = 0.85
 
 [node name="PortraitKey" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.6033524, 0.4972177, -0.6234905, 0, 0.7818311, 0.6234903, 0.7974747, -0.3761843, 0.4717196, 1.15, 2.82, 6.94)
-light_color = Color(1, 0.8823529, 0.7490196, 1)
-light_energy = 2.920
+light_color = Color(0.91, 0.9, 0.94, 1)
+light_energy = 2.75
 light_specular = 0.24
 shadow_enabled = true
 shadow_bias = 0.025
@@ -303,8 +303,8 @@ spot_angle_attenuation = 0.65
 
 [node name="CoolEdge" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.9260001, 0.1955296, -0.3229427, 0, 0.8554248, 0.517927, 0.3775232, 0.4796004, -0.7921235, 2.02, 2.25, 4.52)
-light_color = Color(0.2509804, 0.8941176, 1, 1)
-light_energy = 2.600
+light_color = Color(0.42, 0.73, 1, 1)
+light_energy = 5.7
 light_specular = 0.24
 spot_range = 4.5
 spot_attenuation = 1.2
@@ -313,8 +313,8 @@ spot_angle_attenuation = 0.65
 
 [node name="WarmEdge" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(-0.3661243, -0.3872505, 0.846162, 0, 0.9092982, 0.4161451, -0.930566, 0.1523609, -0.3329161, 3.89, 1.98, 5.31)
-light_color = Color(1, 0.5647059, 0.1803922, 1)
-light_energy = 1.960
+light_color = Color(1, 0.28, 0.13, 1)
+light_energy = 1.4
 light_specular = 0.24
 spot_range = 4.5
 spot_attenuation = 1.2
@@ -323,8 +323,8 @@ spot_angle_attenuation = 0.65
 
 [node name="PortraitFill" type="SpotLight3D" parent="Lighting"]
 transform = Transform3D(0.9379543, 0.0449545, 0.3438326, 0, 0.9915609, -0.1296417, -0.3467589, 0.121598, 0.9300388, 3.14, 1.12, 7.44)
-light_color = Color(0.5372549, 0.7294118, 0.9921569, 1)
-light_energy = 0.608
+light_color = Color(0.46, 0.66, 0.84, 1)
+light_energy = 0.43
 light_specular = 0.24
 spot_range = 4.5
 spot_attenuation = 1.2

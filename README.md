@@ -56,7 +56,7 @@ Group A is free and supports every rule. Spend Flux Anchors between runs to unlo
 
 - Engine: Godot 4.7.2
 - Language: typed GDScript
-- Project version: `0.5.10`
+- Project version: `0.5.10.1`
 
 ## Running The Project
 

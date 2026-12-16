@@ -36,5 +36,13 @@ void fragment() {
 	ALBEDO = max(paint, vec3(0.0)) * (1.0 - mist);
 	ROUGHNESS = clamp(finish, 0.08, 1.0);
 	METALLIC = metal;
-	EMISSION = mix(enamel * glow, vec3(0.041, 0.085, 0.102), mist);
+	// Keep the low-emission stencils legible. Only the brighter fixtures
+	// switch to standby red or the cooler approach lighting.
+	vec3 emission = enamel * glow;
+	if (glow > 0.45) {
+		float warm = smoothstep(0.1, 0.55, enamel.r - enamel.b);
+		vec3 lamp = mix(vec3(0.39, 0.55, 0.74), vec3(0.59, 0.085, 0.07), warm);
+		emission *= mix(vec3(1.0), lamp, smoothstep(0.45, 1.0, glow));
+	}
+	EMISSION = mix(emission, vec3(0.019, 0.033, 0.063), mist);
 }
