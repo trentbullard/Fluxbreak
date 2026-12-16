@@ -19,6 +19,8 @@ Distance and height multiply the selected hull's authored offsets, so changing s
 
 ## Validation
 
+Historical results for the original three-hull pass, not a release sign-off. The [current suite](../../scripts/tests/camera_settings_checks.gd) also lists Shrike and Meridian. Recheck all five in [candidate validation](../release/PRODUCTION_CHECKLIST.md#candidate-validation).
+
 - Godot 4.7.2 import: clean.
 - Focused save-isolated suite: **120 assertions passed**, covering the original default camera calculation on all three hulls, all six live settings, persistence/sanitization, ship-relative offsets, keyboard/controller navigation, Reset and safe paused modal closing.
 - Existing main-menu suite: **175 assertions passed**. Gateway suite: **1,041 checks passed**, covering four factions and both routes.

@@ -24,7 +24,7 @@ const HUD_SPEED_REVERSE: Color = Color(1.0, 0.53, 0.24, 0.95)
 const HUD_SPEED_FORWARD: Color = Color(0.25, 0.82, 1.0, 0.98)
 const HUD_NANOBOT_COLOR: Color = Color(0.76, 0.92, 0.28, 0.98)
 const HUD_HULL_TITLE_COLOR: Color = Color(0.28, 1.0, 0.42, 0.98)
-const WEAPON_CHIP_WIDTH: float = 148.0
+const WEAPON_CHIP_WIDTH: float = 160.0
 const WEAPON_CHIP_HEIGHT: float = 64.0
 const WEAPON_CHIP_MAX_COLUMNS: int = 4
 const WEAPON_CHIP_H_SEPARATION: float = 6.0
@@ -183,6 +183,7 @@ func _ready() -> void:
 	if EventBus != null and EventBus.has_signal("weapons_changed"):
 		if not EventBus.weapons_changed.is_connected(_on_weapons_changed):
 			EventBus.weapons_changed.connect(_on_weapons_changed)
+	RunState.fire_control.changed.connect(_refresh_weapons_ui)
 
 	if Input.has_signal("joy_connection_changed"):
 		if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
@@ -296,7 +297,7 @@ func _refresh_weapons_ui(force: bool = false) -> void:
 
 func _collect_weapon_entries() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _ship == null or _ship.hardpoint_manager == null:
+	if not is_instance_valid(_ship) or _ship.hardpoint_manager == null:
 		return out
 
 	var assemblies: Array[TurretAssembly] = _ship.hardpoint_manager.get_turret_assemblies()
@@ -312,6 +313,7 @@ func _collect_weapon_entries() -> Array[Dictionary]:
 			"weapon": weapon,
 			"runtime": runtime,
 			"mount_index": assembly.mount_index,
+			"fire_group": assembly.team_id,
 		})
 	return out
 
@@ -346,7 +348,7 @@ func _build_weapon_chip(weapon: WeaponDef) -> WeaponChip:
 		return null
 	chip.set_weapon_name(_weapon_display_name(weapon))
 	chip.set_charge_text("")
-	chip.set_accent(HUD_SPEED_FORWARD)
+	chip.set_accent(FireGroupBadge.accent(FireControlState.FIRST_GROUP))
 	return chip
 
 func _update_weapon_chip_values(entries: Array[Dictionary]) -> void:
@@ -358,6 +360,7 @@ func _update_weapon_chip_values(entries: Array[Dictionary]) -> void:
 		var runtime: WeaponRuntime = entry.get("runtime", null) as WeaponRuntime
 
 		if chip != null:
+			chip.set_fire_group(entry["fire_group"])
 			chip.set_weapon_name(_weapon_display_name(weapon))
 			var status_text: String = _format_weapon_status_text(weapon, runtime)
 			chip.set_charge_text(status_text)
@@ -499,6 +502,12 @@ func _layout_future_overlay() -> void:
 	_hud_scale = clamp(viewport_scale * 0.82, 0.62, 0.92)
 	var frame_size: Vector2 = Vector2(HUD_DESIGN_WIDTH, HUD_DESIGN_HEIGHT) * _hud_scale
 	var frame_x: float = max((size.x - frame_size.x) * 0.5, 16.0)
+	# Keep a two-column weapon stack clear of the instruments in narrow windows.
+	var weapon_gap: float = 22.0 * _hud_scale
+	var padding: float = 32.0 * _hud_scale + 12.0
+	var two_columns: float = 2.0 * WEAPON_CHIP_WIDTH + WEAPON_CHIP_H_SEPARATION
+	if _weapon_chip_nodes.size() >= 2:
+		frame_x = maxf(176.0 * _hud_scale, minf(frame_x, size.x - frame_size.x - weapon_gap - padding - two_columns))
 	var frame_y: float = max(size.y - frame_size.y - 8.0, 0.0)
 	_hud_frame_rect = Rect2(Vector2(frame_x, frame_y), frame_size)
 
@@ -516,23 +525,23 @@ func _layout_future_overlay() -> void:
 
 	if _weapons_container != null:
 		_weapons_container.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		var chip_count: int = max(_weapons_container.get_child_count(), 1)
-		var column_count: int = min(chip_count, WEAPON_CHIP_MAX_COLUMNS)
-		var row_count: int = int(ceil(float(chip_count) / float(WEAPON_CHIP_MAX_COLUMNS)))
+		var chip_count: int = maxi(_weapon_chip_nodes.size(), 1)
+		var available: float = size.x - _hud_frame_rect.end.x - weapon_gap - padding
+		var fit: int = floori((available + WEAPON_CHIP_H_SEPARATION) / (WEAPON_CHIP_WIDTH + WEAPON_CHIP_H_SEPARATION))
+		var column_count: int = mini(chip_count, clampi(fit, 2, WEAPON_CHIP_MAX_COLUMNS))
+		var row_count: int = ceili(float(chip_count) / float(column_count))
 		var inner_width: float = float(column_count) * WEAPON_CHIP_WIDTH + float(max(column_count - 1, 0)) * WEAPON_CHIP_H_SEPARATION
 		var inner_height: float = float(row_count) * WEAPON_CHIP_HEIGHT + float(max(row_count - 1, 0)) * WEAPON_CHIP_V_SEPARATION
 		var horizontal_padding: float = 32.0 * _hud_scale
 		var vertical_padding: float = 28.0 * _hud_scale
 		var weapon_width: float = inner_width + horizontal_padding
 		var weapon_height: float = inner_height + vertical_padding
-		var weapon_x: float = min(_hud_frame_rect.position.x + _hud_frame_rect.size.x + 22.0 * _hud_scale, size.x - weapon_width - 12.0)
-		var extra_rows: int = max(row_count - 1, 0)
-		var extra_row_lift: float = float(extra_rows) * (WEAPON_CHIP_HEIGHT + WEAPON_CHIP_V_SEPARATION) * 0.9
-		var weapon_y: float = _hud_frame_rect.position.y + 188.0 * _hud_scale - extra_row_lift
+		var weapon_x: float = minf(_hud_frame_rect.end.x + weapon_gap, size.x - weapon_width - 12.0)
+		var weapon_y: float = _hud_frame_rect.end.y - weapon_height
 		_weapons_frame_rect = Rect2(weapon_x, weapon_y, weapon_width, weapon_height)
 		_weapons_container.position = _weapons_frame_rect.position + Vector2(16.0, 14.0) * _hud_scale
-		_weapons_container.size = Vector2(inner_width, inner_height)
 		_weapons_container.custom_minimum_size = Vector2(inner_width, inner_height)
+		_weapons_container.size = Vector2(inner_width, inner_height)
 
 	_update_future_label_layout()
 

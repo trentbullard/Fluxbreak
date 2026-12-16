@@ -190,7 +190,7 @@ func _add_meta_upgrade_row(upgrade: MetaUpgradeDef, level: int) -> void:
 	row.add_child(name_label)
 
 	var tier_label: Label = Label.new()
-	tier_label.text = "%d/%d" % [level, upgrade.max_tiers]
+	tier_label.text = upgrade.get_tier_display(level)
 	tier_label.tooltip_text = upgrade.description
 	tier_label.add_theme_font_size_override("font_size", 12)
 	tier_label.add_theme_color_override("font_color", COLOR_WEAPON_NAME)

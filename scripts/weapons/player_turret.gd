@@ -78,20 +78,23 @@ func _notification(what: int) -> void:
 
 # --- public api ---
 
-func apply_weapon(w: WeaponDef, team_id_val: int) -> void:
-	var previous_team: int = team_id
-	if _controller != null and previous_team != team_id_val:
-		_controller.unregister_turret(self, previous_team)
+## Change only registration; never reset cooldowns, beam acquisition or drone slots.
+func set_fire_group(group_id: int) -> void:
+	if group_id == team_id:
+		return
+	if _controller != null:
+		_controller.unregister_turret(self, team_id)
+	team_id = group_id
+	if _controller != null:
+		_controller.register_turret(self, team_id)
 
+func apply_weapon(w: WeaponDef, team_id_val: int) -> void:
 	var next_runtime: WeaponRuntime = WeaponRuntimeFactory.create_for(self, w)
 	if _runtime != null:
 		_runtime.on_unequip()
 
 	_weapon = w
-	team_id = team_id_val
-
-	if _controller != null and previous_team != team_id:
-		_controller.register_turret(self, team_id)
+	set_fire_group(team_id_val if w != null else FireControlState.NO_GROUP)
 
 	weapon_changed.emit(_weapon)
 	if shot_sound != null:

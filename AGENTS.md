@@ -1,5 +1,11 @@
 # Project Agent Guide (Godot 4.7.2, GDScript typed)
 
+## Release priorities
+
+- Prepare Fluxbreak for Steam Direct and commercial release. Read the [authoritative roadmap](docs/plans/next_gameplay_milestones.md) before significant feature work; prioritize the current milestone when choosing tasks.
+- Prefer small, maintainable increments. Preserve gameplay unless a change is requested. Do not expand scope without direction or turn speculative or post-release ideas into prerequisites.
+- Update relevant docs when features land. Sync roadmap status with verified work, note evidence and record new issues or dependencies beside the affected item. Keep optional ideas in the deferred backlog.
+
 ## Absolute Rules
 - Language: **Godot 4.7.2 GDScript (typed)**.
 - No `:=` unless paired with an explicit `as` type. Prefer explicit `var x: float = 1.0`.

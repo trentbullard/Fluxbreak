@@ -22,19 +22,21 @@ When using them to make changes:
 - Is it **data-driven** (defs/resources), not hard-coded?
 - Can it run on **mid-tier GPUs** without choking?
 
-## Completion Direction and the Next Public Milestone
+## Release direction
 
-Updated October 27, 2026. The next intended public milestone is a polished Steam Playtest build once the owner is happy with polish and selected small enhancements. External first-run usability, camera comfort, combat readability, reliable progression and late-game performance are central checks. This is a planned milestone; no Steam submission or publication is recorded as complete.
+Finish and polish the existing game for Steam Direct. The [release roadmap](../plans/next_gameplay_milestones.md) is authoritative: representative Coming Soon presence first, onboarding and external testing second, then Endless and a commercial candidate. Keep a public demo, Steam Playtest and broader expansion separate from those outcomes.
 
-The owner's three goals for Fluxbreak to feel like a complete game are:
+The refreshed fleet, assisted strafe, reactive RCS, five playable pilots and animated Bay 07 give the game its current visual identity. Carry that standard into the existing enemies without losing distinct silhouettes, attack cues or frame time. Validate the look from the flight camera, not only in model previews.
 
-- **Adaptive stage music:** explore several approximately 3–4 minute loops at different BPMs and intensities, transitioning up and down with sustained gameplay intensity. Menu music already exists; stage music and its transition policy remain planned.
-- **Five characters and dialogue:** Trey, Laura, Roman, The Captain and Cami are playable. Establish their relationships through pilot/crewmate interactions. Aggy remains the supporting AI and Ghost an optional later concept.
-- **Emotional character intros:** use animations or montages to make station life, the capture and the rescue pursuit meaningful from each character's perspective.
+## Music and character direction
 
-Start with a small self-authored music and character-presentation prototype. Limited animation, shared scenes, simple artwork and deliberate sound/text can establish the style before expanding it. Commissions or licensed assets remain optional choices rather than assumed production requirements.
+Preserve the October 27 creative goals without turning every production idea into a release requirement:
 
-The [central roadmap](../plans/next_gameplay_milestones.md) tracks these completion goals separately from Playtest readiness and the wider backlog: a fifth faction, utility/ship abilities, reroll/ban tools, in-run settings, asset improvements, POIs, ammo, cross-weapon upgrades, balancing, faction-stage modifiers, elites and save protection. These are not all automatic Steam publishing prerequisites. Preserve the scope explicitly chosen for each implementation task.
+- **Music:** Menu music and its shutdown handling exist. No in-run music playback was found in the checked-out game. Add at least two additional gameplay tracks for M2, matching the established tone. For the adaptive direction, explore compatible 3–4 minute loops at different BPMs/intensities, phrase boundaries or fades in both directions. Test sustained pressure rather than enemy count alone; avoid rapid changes and protect alarms and dialogue. Boss treatment and adaptive scope are open.
+- **Characters:** Trey, Laura, Roman, The Captain and Cami are playable, with individual models and Hangar animations. Aggy remains the supporting AI. The eventual pilot/crewmate exchanges should convey existing relationships without repetition or competing with combat cues. Their production scope is unresolved; Ghost remains optional.
+- **Introductions:** The five run vignettes are separate from selection animations. Establish station life, the capture and each pilot's reason to launch using the [narrative foundation](lore.md). Test the emotional effect and transition into flight with one pilot before reusing the approach across all five.
+
+Prefer small self-authored prototypes. Shared scenes, existing models, limited animation, text and sound can carry the story. Commissions, licensed assets and voice acting are options, not requirements.
 
 ## Supporting Design Files
 
@@ -43,6 +45,6 @@ The [central roadmap](../plans/next_gameplay_milestones.md) tracks these complet
 - [factions.md](./factions.md) — enemy philosophies and combat roles
 - [lore.md](./lore.md) — narrative foundation
 - [systems.md](systems.md) — progression economy and mechanics
-- [upgrade_system.md](./upgrade_system.md) — build diversity and future upgrade tools
-- [Roadmap and completion goals](../plans/next_gameplay_milestones.md) — current status, Playtest milestone and backlog
+- [upgrade_system.md](./upgrade_system.md) — implemented Logistics and build diversity ideas
+- [wave_system.md](./wave_system.md) — current pressure model and Endless design direction
 - [Production checklist](../release/PRODUCTION_CHECKLIST.md) — build, distribution and external QA checks

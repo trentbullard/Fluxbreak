@@ -11,6 +11,8 @@ class_name PauseMenu
 @onready var run_modifiers_panel: RunModifiersPanel = $ScreenRoot/RunModifiersPanel
 @onready var btn_camera: Button = $ScreenRoot/CenterContainer/VBox/CameraSettings
 @onready var camera_settings_panel: CameraSettingsPanel = $ScreenRoot/CameraSettingsPanel
+@onready var btn_fire_control: Button = $ScreenRoot/FireControl
+@onready var fire_control_panel: FireControlPanel = $ScreenRoot/FireControlPanel
 @onready var run_help: Label = $ScreenRoot/RunHelp
 
 func _ready() -> void:
@@ -21,6 +23,10 @@ func _ready() -> void:
 	btn_resume.pressed.connect(_on_resume_clicked)
 	btn_camera.pressed.connect(open_camera_settings)
 	camera_settings_panel.closed.connect(_on_camera_settings_closed)
+	btn_fire_control.pressed.connect(open_fire_control)
+	fire_control_panel.closed.connect(_on_fire_control_closed)
+	RunState.fire_control.changed.connect(_refresh_fire_control)
+	EventBus.weapons_changed.connect(_refresh_fire_control.unbind(1))
 	btn_restart.pressed.connect(_on_restart_clicked)
 	btn_menu.pressed.connect(_on_menu_clicked)
 	btn_quit.pressed.connect(_on_quit_clicked)
@@ -34,7 +40,9 @@ func _on_paused_changed(is_paused: bool) -> void:
 	visible = is_paused
 	if not is_paused:
 		camera_settings_panel.close_panel()
+		fire_control_panel.close_panel()
 	if is_paused:
+		_refresh_fire_control()
 		_refresh_run_help()
 		btn_resume.grab_focus()
 		if stat_panel != null:
@@ -52,6 +60,9 @@ func _queue_run_help_layout() -> void:
 	_layout_run_help.call_deferred()
 
 func _layout_run_help() -> void:
+	btn_fire_control.offset_left = run_modifiers_panel.offset_left
+	var title: Label = btn_fire_control.get_node("Title") as Label
+	title.add_theme_font_size_override("font_size", 15 if btn_fire_control.size.x < 300.0 else 19)
 	# Keep the stage hint centered, with room for both scrollable side panels.
 	var center_x: float = root.get_global_rect().get_center().x
 	var left_edge: float = stat_panel.get_global_rect().end.x + 16.0
@@ -64,7 +75,7 @@ func _layout_run_help() -> void:
 	run_help.offset_top = clampf(available_bottom - run_help.get_minimum_size().y, 20.0, 86.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or camera_settings_panel.visible:
+	if not visible or camera_settings_panel.visible or fire_control_panel.visible:
 		return
 	if _is_controller_event(event) and get_viewport().gui_get_focus_owner() == null:
 		_set_focus_modes()
@@ -74,10 +85,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		PauseManager.resume_requested.emit()
 
 func _input(event: InputEvent) -> void:
-	if not visible or camera_settings_panel.visible:
+	if not visible or camera_settings_panel.visible or fire_control_panel.visible:
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	var controls: Array[Control] = [btn_resume, btn_camera, btn_restart, btn_menu, btn_quit]
+	var controls: Array[Control] = [btn_resume, btn_camera, btn_restart, btn_menu, btn_quit, btn_fire_control]
 	var focused_panel: ScrollContainer = _get_focused_panel(focused)
 	if focused_panel != null:
 		if _navigation_pressed(event, KEY_UP, "ui_up") or _navigation_pressed(event, KEY_DOWN, "ui_down"):
@@ -95,11 +106,17 @@ func _input(event: InputEvent) -> void:
 			return
 	elif focused in controls:
 		if _navigation_pressed(event, KEY_LEFT, "ui_left"):
-			stat_panel.grab_focus()
+			if focused == btn_fire_control:
+				btn_resume.grab_focus()
+			else:
+				stat_panel.grab_focus()
 			get_viewport().set_input_as_handled()
 			return
 		if _navigation_pressed(event, KEY_RIGHT, "ui_right"):
-			run_modifiers_panel.grab_focus()
+			if focused in [btn_menu, btn_quit]:
+				btn_fire_control.grab_focus()
+			elif focused != btn_fire_control:
+				run_modifiers_panel.grab_focus()
 			get_viewport().set_input_as_handled()
 			return
 	var key_event: InputEventKey = event as InputEventKey
@@ -114,7 +131,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
 			var button: Button = get_viewport().gui_get_focus_owner() as Button
-			if button in [btn_resume, btn_camera, btn_restart, btn_menu, btn_quit] and not key_event.echo:
+			if button in controls and not key_event.echo:
 				button.pressed.emit()
 				get_viewport().set_input_as_handled()
 			return
@@ -139,8 +156,36 @@ func _navigation_pressed(event: InputEvent, key: Key, action: StringName) -> boo
 		return key_event.pressed and pressed_key == key
 	return event.is_action_pressed(action, true)
 
+func _player_mounts() -> TurretHardpointManager:
+	var ship: Ship = get_tree().get_first_node_in_group("player") as Ship
+	return ship.hardpoint_manager if ship != null else null
+
+func _refresh_fire_control() -> void:
+	if not visible:
+		return
+	var manager: TurretHardpointManager = _player_mounts()
+	btn_fire_control.disabled = manager == null
+	var occupied: Dictionary[int, bool] = {}
+	if manager != null:
+		for index: int in range(manager.get_weapon_count()):
+			var id: int = manager.get_fire_group(index)
+			if id != FireControlState.NO_GROUP:
+				occupied[id] = true
+	btn_fire_control.text = "%d / %d ACTIVE" % [occupied.size(), RunState.fire_control.get_group_count()]
+
+func open_fire_control() -> void:
+	if not visible or not PauseManager.is_paused or camera_settings_panel.visible:
+		return
+	var manager: TurretHardpointManager = _player_mounts()
+	if manager != null:
+		fire_control_panel.open_panel(manager)
+
+func _on_fire_control_closed() -> void:
+	if visible:
+		btn_fire_control.grab_focus()
+
 func open_camera_settings() -> void:
-	if not visible or not PauseManager.is_paused:
+	if not visible or not PauseManager.is_paused or fire_control_panel.visible:
 		return
 	camera_settings_panel.open_panel()
 
@@ -168,6 +213,7 @@ func _set_focus_modes() -> void:
 	btn_restart.focus_mode = Control.FOCUS_ALL
 	btn_menu.focus_mode = Control.FOCUS_ALL
 	btn_quit.focus_mode = Control.FOCUS_ALL
+	btn_fire_control.focus_mode = Control.FOCUS_ALL
 
 func _is_controller_event(event: InputEvent) -> bool:
 	var joy_button: InputEventJoypadButton = event as InputEventJoypadButton

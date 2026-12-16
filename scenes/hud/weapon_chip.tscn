@@ -1,12 +1,13 @@
 [gd_scene format=3 uid="uid://ctscf7ldj06e5"]
 
 [ext_resource type="Script" uid="uid://ceo55l3oc08r0" path="res://scripts/hud/weapon_chip.gd" id="1_k08wr"]
+[ext_resource type="Script" path="res://scripts/hud/fire_group_badge.gd" id="2_badge"]
 
 [node name="WeaponChip" type="Control" unique_id=457649291]
-custom_minimum_size = Vector2(148, 64)
+custom_minimum_size = Vector2(160, 64)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 148.0
+offset_right = 160.0
 offset_bottom = 64.0
 mouse_filter = 2
 script = ExtResource("1_k08wr")
@@ -33,10 +34,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="Icon" type="ColorRect" parent="ContentMargin/VBox/TopRow" unique_id=987003474]
-custom_minimum_size = Vector2(10, 10)
+[node name="Icon" type="Control" parent="ContentMargin/VBox/TopRow" unique_id=987003474]
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
-color = Color(0.25, 0.82, 1, 1)
+size_flags_vertical = 4
+script = ExtResource("2_badge")
 
 [node name="NameLabel" type="Label" parent="ContentMargin/VBox/TopRow" unique_id=1208265983]
 layout_mode = 2
@@ -49,4 +51,5 @@ clip_text = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/line_spacing = 0
 autowrap_mode = 2

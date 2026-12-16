@@ -18,7 +18,9 @@
 [ext_resource type="Resource" uid="uid://b5qt83wes71jl" path="res://content/data/meta_upgrades/meta_upgrade_deep_space_sensor_array.tres" id="16_sensor"]
 [ext_resource type="Resource" uid="uid://l1aq4wtd6r7j" path="res://content/data/meta_upgrades/meta_upgrade_ablative_response_network.tres" id="17_ablative"]
 [ext_resource type="Resource" uid="uid://c7payll5rxpn3" path="res://content/data/meta_upgrades/meta_upgrade_quantum_targeting_computer.tres" id="18_quantum"]
+[ext_resource type="Resource" path="res://content/data/meta_upgrades/meta_upgrade_fire_group_capacity.tres" id="19_groups"]
+[ext_resource type="Resource" path="res://content/data/meta_upgrades/meta_upgrade_drone_command_link.tres" id="20_link"]
 
 [resource]
 script = ExtResource("1_catalog")
-upgrades = Array[ExtResource("2_meta_def")]([ExtResource("3_fuel"), ExtResource("4_bay"), ExtResource("5_trade"), ExtResource("6_cap"), ExtResource("7_dock"), ExtResource("8_flux"), ExtResource("9_neuro"), ExtResource("10_xray"), ExtResource("11_repair"), ExtResource("12_trawl"), ExtResource("13_hull"), ExtResource("14_shield"), ExtResource("15_ai"), ExtResource("16_sensor"), ExtResource("17_ablative"), ExtResource("18_quantum")])
+upgrades = Array[ExtResource("2_meta_def")]([ExtResource("19_groups"), ExtResource("20_link"), ExtResource("3_fuel"), ExtResource("4_bay"), ExtResource("5_trade"), ExtResource("6_cap"), ExtResource("7_dock"), ExtResource("8_flux"), ExtResource("9_neuro"), ExtResource("10_xray"), ExtResource("11_repair"), ExtResource("12_trawl"), ExtResource("13_hull"), ExtResource("14_shield"), ExtResource("15_ai"), ExtResource("16_sensor"), ExtResource("17_ablative"), ExtResource("18_quantum")])

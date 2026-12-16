@@ -1,8 +1,8 @@
 # Player Characters
 
-Updated December 15, 2026.
+Roster implemented December 15, 2026.
 
-## Current Implementation And Completion Goal
+## Playable crew and loadouts
 
 The five playable pilots have the following first selections. Campaign progress unlocks pilots and hulls; Practice does not. Aggy remains the supporting AI described in [the lore](./lore.md).
 
@@ -16,15 +16,9 @@ The five playable pilots have the following first selections. Campaign progress 
 
 Other pilots can fly each unlocked hull. Roman's Drone Carrier becomes available to others after one run ending in death as Roman. The game remembers the last hull per pilot and the last starter choice per hull. Existing Rookie, Ace and Technician progress belongs to Laura, Trey and Roman respectively.
 
-Bay 07 shows the selected pilot and their actual loadout, not just their home ship. Each pilot has a six-second idle. Changing only the hull keeps the pilot in place while the lift lowers the old ship and rotates the new one into view. Turning off **Animate hangar** in Settings keeps both selections visible without motion.
+[Bay 07](../../scripts/main_menu/hangar_preview.gd) pairs each pilot's individual model with a parked version of the selected hull, separate from its flight scene. Each pilot has a six-second idle and steps out/in on changes. A hull-only change keeps the pilot in place while the lift lowers the old ship and rotates the new one into view. The caption and Play summary show the starter selection. Turning off **Animate hangar** keeps both selections visible without motion.
 
-- [x] Implement the five playable profiles while preserving flexible pilot/ship/build combinations.
-- [ ] Define each character's rescue subject and surviving station contact within the existing story premise.
-- [ ] Write and implement dialogue interactions that establish individual voices, relationships, and motivation during runs.
-- [ ] Create a brief intro animation or montage for each character, connecting ordinary station life to the attack and pursuit.
-- [ ] Preserve clear combat information and readable pacing when dialogue appears during play.
-
-The central milestone and optional-work checklist is maintained in [Next Gameplay Milestones](../plans/next_gameplay_milestones.md).
+These selection animations are complete. They are not the planned in-run introductions or the separate Information pilot icons. The [release roadmap](../plans/next_gameplay_milestones.md) tracks the five vignettes and open dialogue scope. Use the [narrative foundation](lore.md) for the rescue and station-contact decisions; do not infer pairings from unlocks.
 
 ## Authored Pilot Identities
 
@@ -36,7 +30,7 @@ Base pilot stats are currently framed around three identity attributes:
 - **Charisma** — composure, presence, morale, instinctive control under pressure, influence-oriented effects  
 - **Ingenuity** — systems thinking, improvisation, engineering, mechanical exploitation  
 
-Stat values are currently directional and serve as long-term design anchors rather than fixed mechanics.
+The [pilot resources](../../content/data/pilots/) already set numeric attributes. The ship aggregates those values and the [Pause stats panel](../../scripts/hud/stat_panel.gd) reads them. The qualitative ratings, suggested weapons and future effects below are design direction, not a list of implemented bonuses or available starters.
 
 ---
 

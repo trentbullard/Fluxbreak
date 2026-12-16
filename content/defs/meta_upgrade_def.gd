@@ -4,6 +4,9 @@
 extends Resource
 class_name MetaUpgradeDef
 
+const FIRE_GROUP_CAPACITY_ID: String = "fire_group_capacity"
+const DRONE_COMMAND_LINK_ID: String = "drone_command_link"
+
 ## Unique identifier used for save/load and lookup.
 @export var id: String = ""
 ## Display name shown in the Upgrades panel.
@@ -27,6 +30,12 @@ class_name MetaUpgradeDef
 ##              (additive-stacking percentages, NOT compound multiplication)
 ## Set StatModifier.source_id = this upgrade's id to enable clean removal.
 @export var modifiers_per_tier: Array[StatModifier] = []
+
+
+## Capacity includes free group A; prices and saves count purchased tiers only.
+func get_tier_display(purchased: int) -> String:
+	var included: int = 1 if id == FIRE_GROUP_CAPACITY_ID else 0
+	return "%d/%d" % [purchased + included, max_tiers + included]
 
 
 ## Returns the Flux Anchor cost to purchase a specific tier (1-indexed).

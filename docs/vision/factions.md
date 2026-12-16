@@ -1,4 +1,4 @@
-## Enemy Factions
+# Enemy Factions
 
 The final vision includes five hostile factions; four are currently implemented. Each run has one dominant hostile faction. Factions are not only visual identities — they represent distinct combat philosophies, wave compositions, pressure curves, scaling tendencies, and upgrade challenges.
 
@@ -21,9 +21,9 @@ Each faction should ultimately have:
 
 The intended faction home systems should remain consistent and reinforce faction identity through modifiers, atmosphere, and encounter pressure. Home-system concepts, elite affixes and variant tags below are final-vision directions rather than a claim that every variant or modifier is implemented.
 
-The [current roadmap](../plans/next_gameplay_milestones.md) tracks priorities and the Steam playtest milestone. Completing the fifth faction and the other planned expansion systems is not a prerequisite for Steam publishing.
+The [release roadmap](../plans/next_gameplay_milestones.md) prioritizes an M1 model pass on the four existing factions. Match the refreshed player fleet's visual quality while keeping roles distinct at flight distance, especially alongside attack fields, nameplates and player exhaust. Check against Information previews. A fifth faction, new bosses, modifiers and elite variants are not release prerequisites.
 
-### Current Campaign and Practice Runs
+## Current Campaign and Practice Runs
 
 The main menu's Practice Faction selector offers Random, Machines, Mercs, Bugs, and Greys. Campaign always chooses randomly at launch; Practice uses the selector. Every wave, reinforcement, boss, and later stage keeps the resolved faction, which the HUD displays. The Practice selection remains selected when returning to the menu. Practice does not earn Flux Anchors or contribute to saved stats, records, discoveries or unlocks.
 
@@ -33,7 +33,7 @@ After the first Campaign boss, the player chooses Salvage Corridor or Assault La
 
 Merc Campaign uses Contract Enforcer at its gateway and Vanguard Flagship at its finale. Bug Campaign uses Nestbreaker Matron at its gateway and The First Queen at its finale. Grey Campaign uses The Witness at its gateway and The Veiled Mind at its finale. Machines Practice uses a locally tuned version of the existing Machine Boss I; its full encounter remains in Campaign.
 
-### Current Durability and Summon Identities
+## Current Durability and Summon Identities
 
 Machines retain their existing stats as the baseline. Mercs concentrate durability in strong hull with modest shields and regeneration. Bugs have no shields or shield regeneration; evolved carapace is represented by strong hull, with fast, cheap Sporelings below the heavier, slower classes. The latest Bug tuning doubles every base hull, including Campaign and Practice bosses and summoned Sporelings, giving Bugs larger raw pools than their comparable Merc classes. Greys have modest hull, stronger shields and sustained shield regeneration, plus slightly higher base evasion. Their regeneration rewards focused damage and can make interrupted attacks less effective than their raw pool suggests. Exact initial values, subsequent tuning and playtest priorities are recorded in [the faction balance pass](../plans/faction_balance_pass.md).
 
@@ -41,14 +41,14 @@ Summoned enemies remain independent combatants after their source dies or leaves
 
 Merc, Bug and Grey committed attacks use one shared, bounded field that charges during windup, flashes at the damage frame and fades after release. Merc fields retain amber colors, Bugs use their authored greens, and Greys retain their blue spatial effects. Cached line geometry and one shared unshaded shader replace the extra countdown rings, floating 3D attack text and per-frame mesh rebuilding. Sporeling contact clouds are the exception: their static sprites and outline use native materials as detailed below. Normal depth occlusion remains. Hit volumes, warning duration, damage and HUD warning metadata are unchanged by the shared presentation; multi-pulse spore zones recharge the same field before each hit. Harmless brood/escort launch cues and shield-support links remain separate.
 
-### Planned Faction Variety And Balance — October 27, 2026
+## Planned Faction Variety And Balance — October 27, 2026
 
 - Add faction-specific stage modifiers, distinct from the implemented Salvage/Assault route conditions. Disclose their effects and keep their visual indicators readable in crowded battles.
 - Expand elite and special enemies with recognizable indicators, explicit modifiers and meaningful counterplay. Existing shield-support ships, brood carriers, displacement and tether attacks provide some specialized behavior; a general elite/modifier presentation and broader special-unit roster remain planned.
 - Preserve differences in faction difficulty and build matchups while investigating whether repeated Campaign restarts make an easy faction the most efficient progression farm. Campaign's random assignment does not by itself prevent this behavior. No balance correction or restart rule is selected yet.
-- Evaluate these changes with representative early, late and heavily upgraded runs, including the observed challenging fresh Rookie/Fighter and powerful meta-invested Ace/Heavy Bruiser cases. Performance and clarity at 100–200 combatants remain important validation targets.
+- Repeat the October balance comparisons with fresh Laura/Fighter Mk1 and invested Trey/Heavy Bruiser runs (formerly Rookie and Ace). Performance and clarity at 100–200 combatants remain important validation targets.
 
-# Machines (AI Collective)
+## Machines (AI Collective)
 
 Machines are highly ordered synthetic warforms built around precision, pressure consistency, and escalating mechanical superiority. They are clean, sterile, symmetrical, and increasingly intimidating as tier rises.
 
@@ -97,7 +97,7 @@ Machines should feel relentless rather than emotional.
 ### Home System Identity
 A cold machine-controlled sector with stable geometry, artificial structures, reduced visual noise, and hostile efficiency. Environmental modifiers may enhance enemy targeting, reduce player recovery windows, or amplify system disruption.
 
-# Mercs (Human / Corporate Force)
+## Mercs (Human / Corporate Force)
 
 Mercenaries are disciplined military contractors and private war fleets operating under profit, hierarchy, and tactical efficiency.
 
@@ -156,7 +156,7 @@ Contract Enforcer alternates marked corridor and spherical salvo attacks, callin
 
 Amber volumes and a screen-space countdown show when a special attack will resolve. Leaving the marked volume avoids that special; ordinary gunfire retains the game's hit/miss calculations. Cyan support links show bounded Frigate restoration, while Flagship support pulses identify the affected escorts. All Merc actors retain targeting volumes without physical body collision. The five base classes and both bosses are implemented with readable placeholder models; later progression variants remain future work.
 
-# Bugs (Swarm Hive)
+## Bugs (Swarm Hive)
 
 Bugs are biological swarm organisms driven by overwhelming pressure, breeding momentum, and predatory adaptation.
 
@@ -213,7 +213,7 @@ Nestbreaker Matron alternates a locked charge lane with a swelling brood release
 
 Broodmothers and Hive Queens continue releasing their authored batches while alive. Broods have no living or lifetime population ceiling, cannot reproduce, and survive their mother's death. Summoned children grant no kill rewards or adaptive kill-pressure credit. Source death still cancels that source's warnings and spore zones; stage exit clears all remaining brood and abilities. Sporelings have the lowest hull and fastest cruise, while heavier carapaces slow the larger classes. Devourers retain their separately committed high-speed charge. The five base classes and both bosses use distinct organic placeholder models and retain targeting volumes without physical body collision; later biological variants remain future work.
 
-# Greys (Ethereal / Psionic Aliens)
+## Greys (Ethereal / Psionic Aliens)
 
 Greys are enigmatic psionic entities whose ships feel less manufactured and more implied — smooth, unnatural, silent, and difficult to predict.
 
@@ -271,11 +271,11 @@ The Witness uses marked relocation and tether setups to lead into complementary 
 
 Relocations stay within the starting gun's reach so automatic weapons can reacquire the boss. Blue arrival markers are harmless; bounded rupture and crossing/capture fields charge before their effect resolves. Predictions sample velocity when committed and never track the player afterward; complementary warnings retain open lateral or vertical escape. Source death, player death, and scene exit cancel queued attacks, relocation markers, and tethers. All five base classes and both bosses use smooth, suspended placeholder models with enabled targeting volumes and no physical body collision. Later evolution variants remain future work.
 
-# Fifth Faction (Reserved)
+## Fifth Faction (Reserved)
 
-The fifth faction remains intentionally open during early development and should be used carefully to fill whatever strategic identity is still missing after the first four are stable.
+The fifth faction is intentionally open. Use it to fill a strategic gap only after the first four are stable.
 
-It remains planned expansion scope, with its identity, ships, bosses and wave deck still to be defined. The existing four factions are the foundation for the upcoming polished Steam playtest.
+Its identity, ships, bosses and wave deck remain deferred expansion scope. The existing four factions are the release baseline.
 
 This faction should not duplicate existing pressure patterns.
 

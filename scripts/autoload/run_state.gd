@@ -30,6 +30,7 @@ var target_nanobot_drop_by_size: Dictionary = {
 enum State { IN_WAVE, DOWNTIME, GATEWAY_HOLD }
 
 var run_state: State = State.DOWNTIME
+var fire_control: FireControlState = FireControlState.new()
 var run_score: int = 0
 var _purchased_upgrade_ids: Array[String] = []
 var _purchased_upgrade_entries: Array[Dictionary] = []
@@ -48,6 +49,10 @@ func start_run() -> void:
 	reset_upgrades_purchased()
 	reset_wave_progression()
 	reset_logistics()
+	fire_control.start_run(
+		GameFlow.get_meta_upgrade_level(MetaUpgradeDef.FIRE_GROUP_CAPACITY_ID),
+		GameFlow.get_meta_upgrade_level(MetaUpgradeDef.DRONE_COMMAND_LINK_ID) > 0
+	)
 	set_state(State.DOWNTIME)
 	if CombatStats != null:
 		CombatStats.reset_run_metrics()

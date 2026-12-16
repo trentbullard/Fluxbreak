@@ -30,7 +30,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
-		if _is_main_menu_active() or _is_sector_briefing_open() or _is_camera_settings_open():
+		if _is_main_menu_active() or _has_visible_modal(&"sector_briefing_modal") or _has_visible_modal(&"camera_settings_modal") or _has_visible_modal(&"fire_control_modal"):
 			return
 		get_viewport().set_input_as_handled()
 		toggle_pause()
@@ -47,15 +47,8 @@ func _get_main_menu() -> CanvasItem:
 		return cs as CanvasItem
 	return cs.get_node_or_null(^"MainMenuOverlay") as CanvasItem
 
-func _is_sector_briefing_open() -> bool:
-	for node: Node in get_tree().get_nodes_in_group("sector_briefing_modal"):
-		var modal: CanvasItem = node as CanvasItem
-		if modal != null and modal.is_visible_in_tree():
-			return true
-	return false
-
-func _is_camera_settings_open() -> bool:
-	for node: Node in get_tree().get_nodes_in_group("camera_settings_modal"):
+func _has_visible_modal(group: StringName) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(group):
 		var modal: CanvasItem = node as CanvasItem
 		if modal != null and modal.is_visible_in_tree():
 			return true
@@ -78,6 +71,12 @@ func _on_pause_request() -> void:
 
 func _on_resume_requested() -> void:
 	if not is_paused: return
+	# Controller cancel and hull repair both use B. Consuming the UI event
+	# does not clear a held action from the ship's physics input polling.
+	if Input.is_action_pressed("hull_repair") or Input.is_action_just_pressed("hull_repair"):
+		var ship: Ship = get_tree().get_first_node_in_group("player") as Ship
+		if ship != null:
+			ship.suppress_hull_repair_until_release()
 	get_tree().paused = false
 	is_paused = false
 	paused_changed.emit(false)

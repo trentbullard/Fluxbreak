@@ -5,6 +5,22 @@
 [ext_resource type="Script" uid="uid://n8f7g08pbmb5" path="res://scripts/hud/stat_panel.gd" id="2_stat_panel"]
 [ext_resource type="Script" path="res://scripts/hud/run_modifiers_panel.gd" id="run_modifiers_panel"]
 [ext_resource type="PackedScene" path="res://scenes/settings/camera_settings_panel.tscn" id="camera_settings"]
+[ext_resource type="PackedScene" path="res://scenes/hud/fire_control_panel.tscn" id="fire_control"]
+[ext_resource type="Theme" path="res://content/ui/hud/fire_control_theme.tres" id="fire_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/Oxanium/Oxanium-Medium.ttf" id="body_font"]
+
+[sub_resource type="StyleBoxFlat" id="fire_action"]
+content_margin_right = 18.0
+bg_color = Color(0.036, 0.165, 0.21, 1)
+border_width_left = 5
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.87, 0.97, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="Theme" id="Theme_wiae1"]
 default_font = ExtResource("2_5h01g")
@@ -80,6 +96,8 @@ layout_mode = 2
 
 [node name="Resume" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=376462362]
 layout_mode = 2
+focus_neighbor_top = NodePath("../../../FireControl")
+focus_previous = NodePath("../../../FireControl")
 focus_neighbor_left = NodePath("../../../StatPanel")
 focus_neighbor_right = NodePath("../../../RunModifiersPanel")
 focus_neighbor_bottom = NodePath("../CameraSettings")
@@ -122,6 +140,8 @@ text = "Main Menu"
 
 [node name="Quit" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=913799529]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../../FireControl")
+focus_next = NodePath("../../../FireControl")
 focus_neighbor_left = NodePath("../../../StatPanel")
 focus_neighbor_right = NodePath("../../../RunModifiersPanel")
 focus_neighbor_top = NodePath("../MainMenu")
@@ -163,7 +183,7 @@ anchor_bottom = 1.0
 offset_left = -380.0
 offset_top = 20.0
 offset_right = -20.0
-offset_bottom = -20.0
+offset_bottom = -88.0
 grow_horizontal = 0
 grow_vertical = 2
 focus_neighbor_left = NodePath("../CenterContainer/VBox/Resume")
@@ -200,4 +220,42 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="FireControl" type="Button" parent="ScreenRoot"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -76.0
+offset_right = -20.0
+offset_bottom = -20.0
+focus_neighbor_left = NodePath("../CenterContainer/VBox/Resume")
+focus_neighbor_top = NodePath("../CenterContainer/VBox/Quit")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../CenterContainer/VBox/Resume")
+focus_previous = NodePath("../CenterContainer/VBox/Quit")
+focus_next = NodePath("../CenterContainer/VBox/Resume")
+mouse_default_cursor_shape = 2
+theme = ExtResource("fire_theme")
+theme_override_fonts/font = ExtResource("body_font")
+theme_override_colors/font_color = Color(0.65, 0.94, 1, 1)
+theme_override_styles/normal = SubResource("fire_action")
+alignment = 2
+text = "0 / 1 ACTIVE"
+
+[node name="Title" type="Label" parent="ScreenRoot/FireControl"]
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_right = 235.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("2_5h01g")
+theme_override_font_sizes/font_size = 19
+text = "FIRE CONTROL"
+vertical_alignment = 1
+
 [node name="CameraSettingsPanel" parent="ScreenRoot" instance=ExtResource("camera_settings")]
+
+[node name="FireControlPanel" parent="ScreenRoot" instance=ExtResource("fire_control")]

@@ -72,19 +72,23 @@ func physics_process(delta: float) -> void:
 	_sync_slot_count()
 	_cooldown = max(0.0, _cooldown - delta)
 
-	var player_effective_range: float = _get_player_effective_range()
-	var effective_drone_range: float = _get_effective_drone_range()
-	var range_bonus: float = max(0.0, effective_drone_range - player_effective_range)
-	var candidates: Array[Node3D] = controller.get_prioritized_live_targets(
-		turret,
-		player_effective_range,
-		range_bonus,
-		_get_controller_priority_mode(),
-		false
-	)
-	_tick_slots(delta, candidates)
-	_try_launch(candidates)
+	_tick_slots(delta, controller)
 	_update_visual_charge()
+
+func get_targeting_origin() -> Vector3:
+	return turret.global_position
+
+func get_targeting_range() -> float:
+	return maxf(_get_player_effective_range(), eff_minion_radio_range)
+
+func _get_acquisition_target(controller: TurretController) -> Node3D:
+	if turret.team_id != FireControlState.NO_GROUP:
+		return controller.get_assigned_target(turret, turret.team_id)
+	# Autonomous bays keep their authored preference, including neutrals.
+	var priority: FireControlState.Priority = FireControlState.Priority.CLOSEST
+	if _drone_bay_weapon.target_priority == DroneBayWeaponDef.TargetPriority.WEAKEST_TOTAL_HP:
+		priority = FireControlState.Priority.WEAKEST
+	return controller.get_autonomous_target(self, priority)
 
 func get_docked_drone_count() -> int:
 	var count: int = 0
@@ -158,51 +162,49 @@ func _reindex_slots() -> void:
 		if slot.charge_remaining >= slot.max_charge:
 			slot.must_recharge_full = false
 
-func _tick_slots(delta: float, candidates: Array[Node3D]) -> void:
-	for i in range(_drone_slots.size()):
-		var slot: DroneSlot = _drone_slots[i]
-		if slot == null:
-			continue
-		slot.slot_index = i
-
+func _tick_slots(delta: float, controller: TurretController) -> void:
+	# Ask once, and only when a drone needs a new target. In particular, an
+	# autonomous bay with a fully engaged swarm need not scan the whole field.
+	var queried: bool = false
+	var preferred: Node3D = null
+	for slot: DroneSlot in _drone_slots:
 		match slot.state:
-			DRONE_STATE_ACTIVE:
-				_tick_active_slot(slot, delta, candidates)
-			DRONE_STATE_ATTACKING:
-				_tick_attacking_slot(slot, delta, candidates)
+			DRONE_STATE_ACTIVE, DRONE_STATE_ATTACKING:
+				_ensure_slot_drone(slot)
+				var previous: Node3D = slot.get_target()
+				if not controller.is_target_in_reach(self, previous):
+					if not queried:
+						preferred = _get_acquisition_target(controller)
+						queried = true
+					slot.set_target(preferred)
+				_tick_deployed_slot(slot, delta, previous)
 			DRONE_STATE_RETURNING:
 				_tick_returning_slot(slot, delta)
 			_:
 				_tick_grounded_slot(slot, delta)
 
-func _tick_active_slot(slot: DroneSlot, _delta: float, candidates: Array[Node3D]) -> void:
-	_ensure_slot_drone(slot)
-	var previous_target: Node3D = slot.get_target()
-	var current_target: Node3D = previous_target
-	if not _is_target_valid_candidate(previous_target, candidates):
-		current_target = _pick_first_candidate(candidates)
-		slot.set_target(current_target)
+	if _cooldown > 0.0:
+		return
+	var ready: DroneSlot = _first_launchable_slot()
+	if ready != null:
+		_try_launch(ready, preferred if queried else _get_acquisition_target(controller))
 
-	if current_target == null:
-		if previous_target != null:
-			_command_drone_idle(slot)
-		if _should_redock_active_slot(slot):
-			_begin_return(slot)
+func _tick_deployed_slot(slot: DroneSlot, delta: float, previous: Node3D) -> void:
+	var current_target: Node3D = slot.get_target()
+	if slot.state == DRONE_STATE_ACTIVE:
+		if current_target != null:
+			_command_drone_attack(slot, current_target)
+		else:
+			if previous != null:
+				_command_drone_idle(slot)
+			if _should_redock_active_slot(slot):
+				_begin_return(slot)
 		return
 
-	_command_drone_attack(slot, current_target)
-
-func _tick_attacking_slot(slot: DroneSlot, delta: float, candidates: Array[Node3D]) -> void:
-	_ensure_slot_drone(slot)
-	var previous_target: Node3D = slot.get_target()
-	var current_target: Node3D = previous_target
-	if not _is_target_valid_candidate(previous_target, candidates):
-		current_target = _pick_first_candidate(candidates)
-		slot.set_target(current_target)
-		if current_target == null:
-			_command_drone_idle(slot)
-			return
-	if current_target != previous_target:
+	if current_target == null:
+		_command_drone_idle(slot)
+		return
+	if current_target != previous:
 		_command_drone_attack(slot, current_target)
 
 	var discharge_rate: float = _get_discharge_rate_for_target(current_target)
@@ -226,7 +228,7 @@ func _tick_grounded_slot(slot: DroneSlot, delta: float) -> void:
 		return
 	slot.return_remaining = 0.0
 	slot.set_target(null)
-	if _is_drone_valid(slot.drone):
+	if is_instance_valid(slot.drone):
 		_command_drone_dock(slot)
 
 	if slot.charge_remaining < slot.max_charge:
@@ -347,7 +349,7 @@ func _build_effective_drone_weapon_profile() -> WeaponDef:
 func _sync_active_drone_weapon_profiles() -> void:
 	var profile: WeaponDef = _get_bound_drone_weapon_profile()
 	for slot in _drone_slots:
-		if slot == null or not _is_drone_valid(slot.drone):
+		if slot == null or not is_instance_valid(slot.drone):
 			continue
 		slot.drone.set_weapon_profile(profile)
 
@@ -381,7 +383,7 @@ func get_drone_bay_effective_stats() -> Dictionary:
 		"recharge_rate": eff_minion_recharge_rate,
 		"discharge_rate": eff_minion_discharge_rate,
 		"extended_discharge_rate": effective_extended_discharge,
-		"radio_range": _get_effective_drone_range(),
+		"radio_range": get_targeting_range(),
 	}
 
 func get_drone_weapon_base_stats() -> Dictionary:
@@ -420,7 +422,7 @@ func _extract_weapon_stats(weapon_def: WeaponDef) -> Dictionary:
 func _ensure_slot_drone(slot: DroneSlot, replay_state: bool = true) -> void:
 	if slot == null:
 		return
-	if _is_drone_valid(slot.drone):
+	if is_instance_valid(slot.drone):
 		if slot.drone.origin_bay_id != get_instance_id() or slot.drone.slot_index != slot.slot_index:
 			_bind_drone_to_slot(slot.drone, slot.slot_index)
 		return
@@ -519,7 +521,7 @@ func _on_drone_state_reported(origin_bay_id: int, slot_index: int, next_state: i
 func _despawn_slot_drone(slot: DroneSlot) -> void:
 	if slot == null:
 		return
-	if _is_drone_valid(slot.drone):
+	if is_instance_valid(slot.drone):
 		slot.drone.queue_free()
 	slot.drone = null
 
@@ -527,19 +529,13 @@ func _despawn_all_drones() -> void:
 	for slot in _drone_slots:
 		_despawn_slot_drone(slot)
 
-func _is_drone_valid(drone_controller: DroneController) -> bool:
-	return drone_controller != null and is_instance_valid(drone_controller)
-
-func _try_launch(candidates: Array[Node3D]) -> void:
-	if _cooldown > 0.0:
-		return
-	var target: Node3D = _pick_first_candidate(candidates)
-	var slot: DroneSlot = _first_launchable_slot(target != null)
-	if slot == null:
+func _try_launch(slot: DroneSlot, target: Node3D) -> void:
+	# Full drones can launch into an idle swarm. Partial charges need a target.
+	if target == null and _is_slot_charging(slot):
 		return
 
 	_ensure_slot_drone(slot, false)
-	if not _is_drone_valid(slot.drone):
+	if not is_instance_valid(slot.drone):
 		return
 	slot.max_charge = max(0.01, slot.max_charge)
 	slot.charge_remaining = clamp(slot.charge_remaining, 0.0, slot.max_charge)
@@ -554,7 +550,7 @@ func _begin_return(slot: DroneSlot) -> void:
 	if slot == null:
 		return
 	_ensure_slot_drone(slot)
-	if not _is_drone_valid(slot.drone):
+	if not is_instance_valid(slot.drone):
 		return
 	slot.return_remaining = _get_redock_time()
 	slot.set_target(null)
@@ -570,42 +566,16 @@ func _update_visual_charge() -> void:
 	var charge_t: float = 1.0 - clamp(_cooldown / interval, 0.0, 1.0)
 	turret.visual_controller.set_charge(charge_t)
 
-func _is_target_valid_candidate(target: Node3D, candidates: Array[Node3D]) -> bool:
-	if target == null:
-		return false
-	for candidate in candidates:
-		if candidate == target:
-			return true
-	return false
-
-func _pick_first_candidate(candidates: Array[Node3D]) -> Node3D:
-	if candidates.is_empty():
-		return null
-	return candidates[0]
-
-func _first_launchable_slot(has_target: bool) -> DroneSlot:
-	for slot in _drone_slots:
-		if not _is_slot_grounded(slot):
+func _first_launchable_slot() -> DroneSlot:
+	var partial: DroneSlot = null
+	for slot: DroneSlot in _drone_slots:
+		if not _is_slot_grounded(slot) or slot.charge_remaining <= 0.0:
 			continue
-		if _is_slot_charging(slot):
-			continue
-		if slot.charge_remaining <= 0.0:
-			continue
-		return slot
-
-	if has_target:
-		for slot in _drone_slots:
-			if not _is_slot_grounded(slot):
-				continue
-			if not _is_slot_charging(slot):
-				continue
-			if slot.charge_remaining <= 0.0:
-				continue
-			if slot.must_recharge_full:
-				continue
+		if not _is_slot_charging(slot):
 			return slot
-
-	return null
+		if partial == null and not slot.must_recharge_full:
+			partial = slot
+	return partial
 
 func _is_slot_grounded(slot: DroneSlot) -> bool:
 	if slot == null:
@@ -627,7 +597,11 @@ func _should_redock_active_slot(slot: DroneSlot) -> bool:
 		return false
 	if slot.charge_remaining <= 0.0:
 		return true
-	return slot.charge_remaining < slot.max_charge
+	if slot.charge_remaining >= slot.max_charge:
+		return false
+	# A lost group choice is not an empty battlefield. Stay idle until the
+	# next assignment pass if another contact is still within radio reach.
+	return turret.team_id == FireControlState.NO_GROUP or not turret.get_controller().has_target_in_reach(self)
 
 func _get_desired_drone_count() -> int:
 	if _drone_bay_weapon == null:
@@ -650,22 +624,13 @@ func _get_launch_interval() -> float:
 		return 0.25
 	return max(0.01, _drone_bay_weapon.launch_interval)
 
-func _get_controller_priority_mode() -> int:
-	if _drone_bay_weapon == null:
-		return TurretController.TargetPriorityMode.CLOSEST
-	match _drone_bay_weapon.target_priority:
-		DroneBayWeaponDef.TargetPriority.WEAKEST_TOTAL_HP:
-			return TurretController.TargetPriorityMode.WEAKEST_TOTAL_HP
-		_:
-			return TurretController.TargetPriorityMode.CLOSEST
-
 func _get_discharge_rate_for_target(target: Node3D) -> float:
 	var discharge_rate: float = eff_minion_discharge_rate
 	if turret == null or target == null or _drone_bay_weapon == null:
 		return max(0.0, discharge_rate)
 
 	var player_effective_range: float = max(1.0, _get_player_effective_range())
-	var effective_drone_range: float = max(player_effective_range, _get_effective_drone_range())
+	var effective_drone_range: float = max(player_effective_range, get_targeting_range())
 	var base_sq: float = player_effective_range * player_effective_range
 	var max_sq: float = effective_drone_range * effective_drone_range
 	var dist_sq: float = turret.global_position.distance_squared_to(target.global_position)
@@ -682,9 +647,6 @@ func _get_player_effective_range() -> float:
 		return 0.0
 	return max(0.0, turret.get_max_assign_range())
 
-func _get_effective_drone_range() -> float:
-	return max(_get_player_effective_range(), eff_minion_radio_range)
-
 func _get_unmodified_player_assign_range() -> float:
 	if turret == null or _drone_bay_weapon == null:
 		return 0.0
@@ -693,7 +655,7 @@ func _get_unmodified_player_assign_range() -> float:
 	return max(0.0, _drone_bay_weapon.base_range + turret.range_bonus)
 
 func _sync_slot_to_drone(slot: DroneSlot) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	match slot.state:
 		DRONE_STATE_ACTIVE:
@@ -704,27 +666,27 @@ func _sync_slot_to_drone(slot: DroneSlot) -> void:
 			slot.drone.command_begin_return()
 
 func _command_drone_launch(slot: DroneSlot, target: Node3D) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	slot.drone.command_launch(target)
 
 func _command_drone_attack(slot: DroneSlot, target: Node3D) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	slot.drone.command_attack(target)
 
 func _command_drone_idle(slot: DroneSlot) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	slot.drone.command_idle()
 
 func _command_drone_begin_return(slot: DroneSlot) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	slot.drone.command_begin_return()
 
 func _command_drone_dock(slot: DroneSlot) -> void:
-	if slot == null or not _is_drone_valid(slot.drone):
+	if slot == null or not is_instance_valid(slot.drone):
 		return
 	slot.drone.command_dock()
 	slot.drone = null
@@ -771,5 +733,5 @@ func _prime_slots_full_charge() -> void:
 		slot.return_remaining = 0.0
 		slot.state = DRONE_STATE_DOCKED
 		slot.set_target(null)
-		if _is_drone_valid(slot.drone):
+		if is_instance_valid(slot.drone):
 			_command_drone_dock(slot)

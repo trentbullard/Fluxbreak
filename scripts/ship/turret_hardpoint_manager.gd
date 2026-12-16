@@ -8,7 +8,7 @@ class_name TurretHardpointManager
 @export var stow_anchor_name: String = "StowParking"
 @export var max_assemblies: int = 8
 
-const DEFAULT_TEAM_ID: int = 1
+const DEFAULT_TEAM_ID: int = FireControlState.FIRST_GROUP
 
 var _anchor_cache: Dictionary = {}
 var _pool: Array[TurretAssembly] = []
@@ -20,6 +20,7 @@ func _ready() -> void:
 	
 	EventBus.add_gun_requested.connect(push_weapon)
 	EventBus.rem_gun_requested.connect(pop_weapon)
+	RunState.fire_control.defaults_reset.connect(_reset_fire_groups)
 
 func get_weapons() -> Array[WeaponDef]:
 	var out: Array[WeaponDef] = []
@@ -30,6 +31,33 @@ func get_weapons() -> Array[WeaponDef]:
 
 func get_weapon_count() -> int:
 	return _mount_stack.size()
+
+## Mount indices are zero-based. Group zero means no equipped, controllable weapon.
+func get_fire_group(index: int) -> int:
+	if index < 0 or index >= _mount_stack.size():
+		return FireControlState.NO_GROUP
+	return _mount_stack[index].team_id
+
+func set_fire_group(index: int, group_id: int) -> bool:
+	if not RunState.fire_control.is_group_unlocked(group_id) or index < 0 or index >= _mount_stack.size():
+		return false
+	var mount: MountLoadoutDef = _mount_stack[index]
+	if not RunState.fire_control.can_assign(mount.weapon):
+		return false
+	if mount.team_id != group_id:
+		_update_membership(index, group_id)
+		RunState.fire_control.changed.emit()
+	return true
+
+## Reset Defaults and new launches update every mount before the single changed signal.
+func _reset_fire_groups() -> void:
+	for index: int in range(_mount_stack.size()):
+		_update_membership(index, _group_for_weapon(_mount_stack[index].weapon, DEFAULT_TEAM_ID))
+
+func _update_membership(index: int, group_id: int) -> void:
+	_mount_stack[index].team_id = group_id
+	if index < _pool.size() and is_instance_valid(_pool[index]):
+		_pool[index].set_fire_group(group_id)
 
 func get_turret_assemblies() -> Array[TurretAssembly]:
 	_prune_invalid_pool()
@@ -59,7 +87,6 @@ func push_weapon(w: WeaponDef) -> void:
 	if _mount_stack.size() >= max_assemblies:
 		return
 
-	var team_for_new: int = _default_team_for_new_mount()
 	if w == null:
 		if _mount_stack.is_empty():
 			return
@@ -67,11 +94,10 @@ func push_weapon(w: WeaponDef) -> void:
 		if first_weapon == null:
 			return
 		w = first_weapon.duplicate(true) as WeaponDef
-		team_for_new = _mount_stack[0].team_id
 	if w == null:
 		return
 
-	_mount_stack.append(_make_mount_loadout("", w, team_for_new))
+	_mount_stack.append(_make_mount_loadout("", w, _default_team_for_new_mount()))
 	_realign_and_apply_current()
 	_notify_changed()
 
@@ -110,6 +136,8 @@ func swap_weapon_at(index: int, w: WeaponDef) -> void:
 		mount = _make_mount_loadout("", w, _default_team_for_new_mount())
 		_mount_stack[index] = mount
 	else:
+		var preferred: int = mount.team_id if mount.team_id != FireControlState.NO_GROUP else _default_team_for_new_mount()
+		mount.team_id = _group_for_weapon(w, preferred)
 		mount.weapon = w
 	_realign_and_apply_current()
 	_notify_changed()
@@ -169,15 +197,19 @@ func _realign_and_apply_current() -> void:
 				_snap(_pool[j], stow)
 
 func _default_team_for_new_mount() -> int:
-	if not _mount_stack.is_empty() and _mount_stack[0] != null:
-		return _mount_stack[0].team_id
-	return DEFAULT_TEAM_ID
+	var first: int = get_fire_group(0)
+	return first if RunState.fire_control.is_group_unlocked(first) else DEFAULT_TEAM_ID
+
+func _group_for_weapon(weapon: WeaponDef, preferred: int) -> int:
+	if not RunState.fire_control.can_assign(weapon):
+		return FireControlState.NO_GROUP
+	return preferred if RunState.fire_control.is_group_unlocked(preferred) else DEFAULT_TEAM_ID
 
 func _make_mount_loadout(mount_id: String, weapon: WeaponDef, team_id: int) -> MountLoadoutDef:
 	var mount: MountLoadoutDef = MountLoadoutDef.new()
 	mount.mount_id = mount_id
 	mount.weapon = weapon
-	mount.team_id = team_id
+	mount.team_id = _group_for_weapon(weapon, team_id)
 	return mount
 
 func _clone_mount_loadout(source: MountLoadoutDef) -> MountLoadoutDef:
@@ -212,6 +244,8 @@ func ensure_pool_size(n: int) -> void:
 	while _pool.size() > target:
 		var last: TurretAssembly = _pool.pop_back()
 		if last != null and is_instance_valid(last):
+			# Its turret stays in the tree until the end of the frame.
+			last.set_fire_group(FireControlState.NO_GROUP)
 			last.queue_free()
 
 func detach_assemblies() -> void:

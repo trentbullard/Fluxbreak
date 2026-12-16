@@ -9,13 +9,12 @@ const CHIP_FONT: FontFile = preload("res://assets/fonts/Oxanium/Oxanium-Medium.t
 @export var line_color: Color = Color(0.2, 0.86, 1.0, 0.65)
 
 @onready var _content_margin: MarginContainer = $ContentMargin
-@onready var _icon_rect: ColorRect = $ContentMargin/VBox/TopRow/Icon
+@onready var _badge: FireGroupBadge = $ContentMargin/VBox/TopRow/Icon
 @onready var _name_label: Label = $ContentMargin/VBox/TopRow/NameLabel
 @onready var _charge_label: Label = $ContentMargin/VBox/ChargeLabel
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(148.0, 64.0)
 	_apply_fonts()
 	_apply_colors()
 	queue_redraw()
@@ -38,6 +37,12 @@ func set_accent(value: Color) -> void:
 	_apply_colors()
 	queue_redraw()
 
+func set_fire_group(group_id: int) -> void:
+	if _badge.group_id == group_id:
+		return
+	_badge.group_id = group_id
+	set_accent(FireGroupBadge.accent(group_id))
+
 func _apply_fonts() -> void:
 	if CHIP_FONT == null:
 		return
@@ -47,8 +52,7 @@ func _apply_fonts() -> void:
 	_charge_label.add_theme_font_size_override("font_size", 12)
 
 func _apply_colors() -> void:
-	if _icon_rect != null:
-		_icon_rect.color = accent_color
+	line_color = Color(accent_color, 0.65)
 	if _charge_label != null:
 		_charge_label.modulate = Color(0.72, 0.9, 1.0, 0.95)
 
@@ -63,7 +67,7 @@ func _draw() -> void:
 	draw_colored_polygon(polygon, panel_color)
 	draw_polyline(closed, border_color, 2.0, true)
 
-	var mid_y: float = 33.0
+	var mid_y: float = 30.0
 	draw_line(Vector2(10.0, mid_y), Vector2(size.x - 10.0, mid_y), Color(0.18, 0.26, 0.35, 0.62), 1.0, true)
 	draw_line(Vector2(size.x - 32.0, size.y - 9.0), Vector2(size.x - 10.0, size.y - 9.0), line_color, 2.0, true)
 

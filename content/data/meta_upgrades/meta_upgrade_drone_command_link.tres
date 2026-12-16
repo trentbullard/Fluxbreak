@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MetaUpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/meta_upgrade_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "drone_command_link"
+display_name = "Drone Command Link"
+description = "Assign drone bays in Pause > Fire Control. New launches and lost targets follow the bay's group, even with only A."
+max_tiers = 1
+base_cost = 100

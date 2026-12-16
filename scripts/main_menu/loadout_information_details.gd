@@ -151,7 +151,7 @@ static func _drone_stats(definition: DroneBayWeaponDef) -> Array[Dictionary]:
 		_row("Launch interval", _number(definition.launch_interval) + " s"),
 		_row("Targeting range", _number(definition.base_range) + " m"),
 		_row("Extended-range charge use", _number(definition.extended_range_discharge_mult) + "×"),
-		_row("Target priority", "Weakest total HP" if definition.target_priority == DroneBayWeaponDef.TargetPriority.WEAKEST_TOTAL_HP else "Closest"),
+		_row("Autonomous priority", "Weakest total HP" if definition.target_priority == DroneBayWeaponDef.TargetPriority.WEAKEST_TOTAL_HP else "Closest"),
 	]
 	if definition.drone_weapon != null:
 		stats.append_array([

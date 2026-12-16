@@ -1,6 +1,12 @@
 # Wave System
 
-This document describes the intended final-state behavior of run pressure, enemy composition, and escalation pacing.
+This document describes the intended behavior of run pressure, enemy composition and escalation pacing. The [release roadmap](../plans/next_gameplay_milestones.md) distinguishes commercial scope from expansion ideas.
+
+## Current foundation
+
+Campaign and Practice already use faction encounter decks. The [wave director](../../systems/director/wave_director.gd) selects cards, coordinates purchases and delivers formations; [combat scaling](../../scripts/components/enemy_combat_scaling_director.gd) is distinct from quantity. Boss arrival stops normal wave delivery without erasing survivors. See [current sector rules](gameplay.md#current-campaign-sector-choices) and the [phase record](../plans/wave_salvage_enhancements.md#phase-status). The skipped approach and stationary-salvage passes are not pending work.
+
+## Design direction
 
 Wave pressure is procedurally generated and should feel authored through budget logic, faction grammar, and pacing rules rather than fully random composition.
 
@@ -8,8 +14,7 @@ A run should usually have a dominant hostile identity, and wave generation shoul
 
 The wave system should create the feeling that the player is fighting an evolving hostile force rather than isolated enemy packs.
 
-In practical terms, this should increasingly come from a small encounter deck rather than a single scalar buyer.
-Wave cards should define role bias, budget splits, pacing cadence, and objective pressure so procedural waves can still feel authored.
+Build on the encounter deck rather than a single scalar buyer. Wave cards should shape role bias, budget splits, pacing cadence and objective pressure so procedural waves can still feel authored.
 
 ### Core Intent
 
@@ -128,6 +133,10 @@ Run-complete stages should culminate in a stage-authored boss encounter rather t
 The final pressure handoff into that boss should feel deliberate and readable, with normal wave spawns yielding to the boss encounter rather than overlapping with it.
 
 ### Endless Mode Scaling
+
+**Planned for M3, not selectable today.** [Run](../../content/defs/run_definition.gd) and [stage](../../content/defs/stage_def.gd) enums and the HUD's mode label are scaffolding. The following describes intent, not an approved scaling formula, scoring rule or persistence policy. Check extended encounter load, upgrade behavior, endings and results separately from finite Campaign progression.
+
+[GameFlow](../../scripts/autoload/game_flow.gd) has a `loop_last_stage` fallback, but the [run factory](../../scripts/world/practice_run_factory.gd) disables it for both playable modes. The director calls `player_won()` when a defeated boss has no eligible gateway into another stage. A loop flag alone would not establish Endless progression or results.
 
 In endless mode, wave pressure should eventually scale faster than any realistic player build can sustain indefinitely.
 

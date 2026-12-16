@@ -372,6 +372,10 @@ func _check_meta_ui() -> void:
 	_check(texts.has("logistics"), "The meta purchase panel has a distinct Logistics section")
 	_check(_find_text(panel, "Refresh Stock") and _find_text(panel, "Blacklist"), "Both allowance types are visible in the meta purchase panel")
 	_check(panel._logistics_row_data.size() == 2, "Logistics use their own rows rather than appearing as stat upgrades")
+	var original_labels: Dictionary = {}
+	for row: Dictionary in panel._row_data:
+		var upgrade: MetaUpgradeDef = row["upgrade"] as MetaUpgradeDef
+		original_labels[upgrade.id] = (row["tier_label"] as Label).text
 	for row: Dictionary in panel._logistics_row_data:
 		var item: LogisticsDef = row["logistics"] as LogisticsDef
 		for level: int in range(item.max_tiers):
@@ -380,7 +384,7 @@ func _check_meta_ui() -> void:
 	_check(GameFlow.get_logistics_level("refresh_stock") == 0 and GameFlow.get_logistics_level("blacklist") == 0 and not panel._apply_btn.disabled, "Logistics changes are staged until Apply")
 	for row: Dictionary in panel._row_data:
 		var upgrade: MetaUpgradeDef = row["upgrade"] as MetaUpgradeDef
-		_check((row["tier_label"] as Label).text == "[%d/%d]" % [int(panel._pending_levels.get(upgrade.id, 0)), upgrade.max_tiers], "Staging Logistics leaves each permanent stat-upgrade tier display unchanged")
+		_check((row["tier_label"] as Label).text == original_labels[upgrade.id], "Staging Logistics leaves each permanent upgrade display unchanged")
 	await _wait_frames(3)
 	await _capture("logistics_meta_panel_720p.png")
 	panel._reset_btn.pressed.emit()

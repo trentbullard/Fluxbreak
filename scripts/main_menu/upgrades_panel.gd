@@ -278,7 +278,10 @@ func _refresh_display() -> void:
 		var minus_btn: Button = row["minus_btn"] as Button
 		var cost_label: Label = row["cost_label"] as Label
 
-		tier_label.text = "[%d/%d]" % [pending_tier, upgrade.max_tiers]
+		tier_label.text = "[%s]" % upgrade.get_tier_display(pending_tier)
+		if upgrade.id == MetaUpgradeDef.FIRE_GROUP_CAPACITY_ID:
+			var last_group: String = FireControlState.group_letter(pending_tier + 1)
+			tier_label.text += "\nA" if pending_tier == 0 else "\nA–" + last_group
 		if pending_tier > current_tier:
 			tier_label.modulate = Color(1.0, 0.6, 0.1, 1.0)
 		elif pending_tier < current_tier:

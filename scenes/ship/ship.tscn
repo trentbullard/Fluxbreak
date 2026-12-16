@@ -55,7 +55,7 @@ script = ExtResource("6_37jfo")
 detector = NodePath("Detector")
 detector_shape = NodePath("Detector/CollisionShape3D")
 detection_radius = 1000.0
-assign_mode = 2
+assign_mode = 3
 
 [node name="Detector" type="Area3D" parent="TurretController" unique_id=448689979]
 collision_layer = 0

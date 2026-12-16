@@ -21,6 +21,11 @@ func _enter_tree() -> void:
 		turret.controller_path = controller_path
 		turret.team_id = team_id
 
+func set_fire_group(group_id: int) -> void:
+	team_id = group_id
+	if turret != null:
+		turret.set_fire_group(group_id)
+
 func apply_weapon(w: WeaponDef, keep_cooldown: bool) -> void:
 	if turret == null: return
 	if w == null:
@@ -39,7 +44,8 @@ func swap_weapon(w: WeaponDef, keep_cooldown: bool) -> void:
 
 func clear_weapon(keep_cooldown: bool) -> void:
 	if turret == null: return
-	turret.swap_weapon(null, keep_cooldown)
+	team_id = FireControlState.NO_GROUP
+	turret.swap_weapon(null, keep_cooldown, team_id)
 	weapon_changed.emit(null)
 	_update_visual_for_weapon(null)
 

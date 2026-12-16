@@ -1,5 +1,7 @@
 # Fluxbreak: Wave Pressure and Salvage Enhancement
 
+**Historical plan and implementation record.** Read [phase status](#phase-status) before the original assignments below. Phases 1, 2, 4 and 6 landed; 3 and 5 were skipped and 7 remains deferred. Use the [release roadmap](next_gameplay_milestones.md) to select new work, not the archived starter prompt.
+
 ## Summary and working agreements
 
 Repository: `C:\Users\trent\workspace\fluxbreak`

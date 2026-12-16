@@ -19,6 +19,13 @@ func on_unequip() -> void:
 func physics_process(_delta: float) -> void:
 	pass
 
+## Assignment and last-moment validation must use the same origin and reach.
+func get_targeting_origin() -> Vector3:
+	return turret.get_shot_origin()
+
+func get_targeting_range() -> float:
+	return turret.get_max_assign_range()
+
 func get_cooldown() -> float:
 	return _cooldown
 

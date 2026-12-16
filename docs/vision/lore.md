@@ -1,12 +1,12 @@
 # Lore And Character Presentation
 
-Updated December 15, 2026.
+Narrative foundation as of December 15, 2026.
 
 ## Status And Intended Scope
 
 Trey, Laura, Roman, The Captain, and Cami are the [playable pilots](./pilots.md); Aggy is the supporting AI. Their dialogue and character introductions are still planned. The narrative below is the authored foundation for those sequences.
 
-The owner identifies three additions as central to Fluxbreak feeling complete: stage music that responds to gameplay intensity, the five characters and their dialogue interactions, and character introductions that provide compelling emotional motivation. These are personal final-vision goals. A polished Steam Playtest can precede the full narrative rollout; the current milestone and backlog live in [Next Gameplay Milestones](../plans/next_gameplay_milestones.md).
+The [release roadmap](../plans/next_gameplay_milestones.md) places one skippable run introduction per pilot in M2. The animated pilot and ship changes in Bay 07 are already implemented; they are not these sequences. Adaptive music and reactive dialogue remain creative goals, not prerequisites for posting the Coming Soon page.
 
 ## Narrative Foundation
 
@@ -46,9 +46,9 @@ That choice determines not only starting strengths and ship identity, but also t
 
 Dialogue should make the existing relationships tangible through the selected pilot's exchanges with the surviving station contact. Ordinary warmth, humor, tension, and shared history give the rescue its emotional weight. The story premise and cast remain the foundation; exact pilot/contact/captive pairings and individual scripts still need to be authored.
 
-The introduction for each character should establish a small piece of station life, the disruption caused by the attack, and that pilot's reason to launch. A montage or limited-animation sequence can convey these beats. Full cinematic animation and voice acting are not requirements of this vision. Repeated runs should respect the player's wish to reach gameplay; skipping an introduction and revisiting it later are presentation goals to consider when implementing the sequences.
+The introduction for each character should establish a small piece of station life, the disruption caused by the attack, and that pilot's reason to launch. A montage or limited-animation sequence can convey these beats. Full cinematic animation and voice acting are not requirements of this vision. Repeated runs should respect the player's wish to reach gameplay; allow a previously seen introduction to be skipped. How to revisit it and which modes show it remain open.
 
-During runs, short dialogue exchanges can respond to recognizable events such as departure, a major encounter, or sector transition. Delivery needs to preserve combat readability and avoid competing with urgent gameplay information. The character identities and intended tones in [Player Characters](./pilots.md) guide this work; dialogue and presentation are not currently shipped features.
+During runs, short dialogue exchanges can respond to recognizable events such as departure, a major encounter, or sector transition. Delivery needs to preserve combat readability and avoid competing with urgent gameplay information. The character identities and intended tones in [Player Characters](./pilots.md) guide this work; in-run dialogue and introductory sequences are not currently implemented.
 
 ## Practical Creative Approach — Planned
 

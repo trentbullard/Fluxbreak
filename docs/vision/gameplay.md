@@ -1,8 +1,10 @@
-## Core Gameplay Loop / Vision
+# Core Gameplay Loop / Vision
 
-The bullets below describe the intended experience; the current implementation is recorded in the sections that follow. Updated October 27, 2026: adaptive stage music, the five narrative characters with dialogue, and emotionally compelling character intros are the owner's three complete-game goals. The next public milestone is a polished Steam Playtest candidate with a deliberately selected enhancement scope. See the [roadmap](../plans/next_gameplay_milestones.md) for checklists and current status.
+The [release roadmap](../plans/next_gameplay_milestones.md) sets priorities. The five pilots, animated Hangar and Fire Control editor are playable now. Pilot introductions, reactive dialogue, an interactive tutorial and Endless are not current-run features. See the implementation and tutorial sections below for the distinction.
 
-- Pilot First: Each run begins with pilot selection. Pilots unlock progressively as the player completes objectives and narrative milestones with previously available characters. Pilot choice determines the initial narrative perspective, starting dialogue pool, intended build direction, and default ship.
+## Intended experience
+
+- Pilot First: Begin with the chosen pilot and loadout. Campaign wave milestones unlock pilots. Each has a home ship and intended build direction; the selected pilot should also determine the future narrative perspective and dialogue pool.
 - Ship Identity with Flexibility: Each pilot has a default ship that reflects their intended combat style, but unlocked ships may later be paired with different pilots to create alternate synergies, unusual builds, and high-risk combinations outside the intended archetype.
 - Run Entry Framing: After selecting a pilot, the player launches into the run through a stylized intro sequence: brief glimpses of station life, crew interaction, humor, maintenance work, and ordinary routines transition into the attack, breach, capture, and emergency departure. The selected pilot becomes the emotional center of that transition.
 - Narrative During Combat: During live gameplay, the selected pilot and the surviving station crewmate exchange intermittent radio dialogue. These lines are emotional, reactive, and relationship-driven, reflecting shared history, urgency, frustration, grief, humor, or determination depending on who is flying and who remains behind.
@@ -26,7 +28,40 @@ The bullets below describe the intended experience; the current implementation i
 - Endless Mode: Endless should exist as a mode where narrative completion falls away and the run is judged by survival quality and duration. Enemy scaling must eventually exceed realistic player scaling no matter how strong the build becomes.
 - Endless Design Principle: The best endless builds should feel like temporary victories against inevitability — players squeezing out extra seconds through superior synergy, movement, and decision-making rather than reaching true immortality.
 
+## Flight and automatic targeting
+
+**Implemented.** The [input map](../../project.godot) and [flight controls](../../README.md#controls) separate pitch/yaw, roll, thrust and lateral translation. [Ship](../../scripts/ship/ship.gd) reads `strafe_left` / `strafe_right` as one signed axis (A/D or analog right-stick X). The ship accelerates along its local sideways axis independently of throttle and rotation. Hulls have their own lateral acceleration and powered speed limits. Boost increases main acceleration, not strafe. Releasing strafe restores assisted braking, not an instant stop. Flight assist is handling behavior, not a player toggle.
+
+The [Reaction Control System visual controller](../../scripts/vfx/rcs_visual_controller.gd) drives jets at hull markers from applied local maneuvering and angular effort. Turn, brake and strafe plumes reflect corrections rather than raw keys or passive drift. They do not add a second physics force. [Bluewake](../../scripts/vfx/bluewake.gd) handles the main exhaust separately.
+
+**Current combat.** The [live ship](../../scenes/ship/ship.tscn) uses [Fire Control](../plans/fire_control_design.md#how-groups-choose-targets) for automatic fire. All controllable weapons start in A with Spread / Default. The [controller](../../scripts/ship/turret_controller.gd) samples the field about every 0.10 seconds. Each group ranks the same contacts independently. Spread distributes them in mount order; Focus shares a target wherever possible. Neutral wrecks and asteroids remain eligible, including in hull-plus-shield comparisons.
+
+A particle beam loses its lock and ramp when its assigned target changes, not on an unchanged update. [Drone bays](../../scripts/weapons/drone_bay_weapon_runtime.gd) choose the weakest eligible target independently until [Drone Command Link](upgrade_system.md#weapons-and-fire-control) lets each bay take one group turn. Deployed drones keep valid targets.
+
+**[Pause → Fire Control](../plans/fire_control_design.md#pause-and-hud).** Select a letter to edit that group's distribution and priority. Use a weapon's arrows to move it between unlocked groups. HUD letters update immediately; a padlock means the bay is autonomous. Back keeps the edits and returns to Pause. The ship uses the new rules on resume, without manual aiming or an in-flight mode switch.
+
+## Interactive tutorial plan
+
+**Current help:** [Settings](../../scenes/main_menu/main_menu.tscn) lists controls. [Practice](../../scripts/world/practice_run_factory.gd) teaches faction encounters. A stage hint fades after about 30 seconds and remains available in Pause. These are the starting points for M2; no separate guided tutorial flow was found. The [world scene](../../scenes/world/world.tscn), [HUD manager](../../scripts/hud/hud_manager.gd) and [ship HUD](../../scripts/hud/ship_hud.gd) define the actual displays.
+
+**Planned teaching sequence:** Highlight one relevant control or readout at a time. Match the active keyboard/mouse or controller, update on device change and accept either path. Check understanding through the next action, not just a dismiss button. Allow skip and replay; restore input focus and pause state without advancing a run underneath instructions.
+
+| Moment | Highlight and explain | Observable checkpoint |
+| --- | --- | --- |
+| Prepare | Bay 07 pilot, hull and starter, lock indications, Play summary, Campaign vs. Practice. | Choose a valid loadout and recognize it at launch. |
+| Move | Steering reticle (not a gun sight), pitch/yaw, roll, thrust/reverse, `V` and `MAX` (forward speed and cap, not total velocity). | Turn, roll, boost under thrust, strafe while steering, release and see drift brake. |
+| Read the fight | Run time, score, enemy/target counts, faction, stage and modifiers, wave time vs. intermission and boss label. | Identify the current objective and find the stage hint again in Pause. |
+| Engage | Enemy vs. neutral nameplates, distance, shield/hull, automatic acquisition and range. Explain hit/miss feedback, weapon chips and, when equipped, beam `LOCK`/`STACK` or drone charge. | Move into range and observe automatic fire. Distinguish a group letter from an autonomous bay's padlock. |
+| Configure fire | Use [Fire Control](../plans/fire_control_design.md#pause-and-hud) to explain priority vs. distribution with group A; no additional purchase required. | With a controllable starter, change A's priority in Pause and observe the new choice on resume. For an all-autonomous build, explain `AUTO · WEAKEST` and defer the firing demonstration until a controllable weapon is present. |
+| Survive | Own `SHLD` and `HULL`, alarms, repair input, nanobot cost and cooldown. Connect marked attack fields to the imminent warning, countdown, response and additional-warning count. | Leave a threatened area; recognize when repair is affordable and available. Zero hull ends the run. |
+| Salvage and dock | Offscreen indicators, fading swarms, `NB` balance, POI list, distance and docking countdown. Distinguish upgrade offers from a weapon needing a free mount. | Collect before decay, remain in range, make a purchase and find its effect in Pause stats or upgrade history. |
+| Finish and retry | Explain the first Campaign boss's gateways, briefing, cancel/confirm and final boss. Contrast a short Practice ending. Separate run purchases from Campaign records, unlocks, Flux Anchors, permanent upgrades and [Logistics](upgrade_system.md#current-logistics--november-2-2026). | Identify victory or destruction, say what persists and launch again. Teach gateways and purchased allowances when relevant, not as prerequisites for finishing Practice. |
+
+[GameFlow](../../scripts/autoload/game_flow.gd) signals a brief victory message. After destruction the game returns to the menu after a delay, without a detailed defeat recap. Test whether players can explain the outcome using the [external session protocol](../release/PRODUCTION_CHECKLIST.md#external-testing).
+
 ## Current Campaign Sector Choices
+
+[World bootstrap](../../scripts/world/world_bootstrap.gd) starts both modes through `PracticeRunFactory`. Despite the internal names, the main path builds Campaign (`STORY`) from [story_mode_intro.tres](../../content/data/runs/story_mode_intro.tres), a two-stage template, not a cinematic. The short path builds `PRACTICE` from faction lessons. Use the run mode, not the `practice_` ID prefix, to distinguish them.
 
 Campaign plays two stages against one faction. Its first boss opens two explicit routes into the final sector: the cyan hexagonal Salvage Corridor and amber chevron Assault Lane. Approaching either gateway pauses flight for a briefing. Mouse, keyboard, and controller can confirm entry; Escape, Back, or Not yet dismisses it. A dismissed gateway reopens only after the player leaves its proximity area and returns.
 

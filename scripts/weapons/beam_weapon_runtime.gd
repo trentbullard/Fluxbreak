@@ -49,7 +49,7 @@ func physics_process(delta: float) -> void:
 		return
 
 	var assigned_target: Node3D = controller.get_assigned_target(turret, turret.team_id)
-	if not _is_target_valid(assigned_target):
+	if assigned_target == null:
 		_reset_lock_state(true)
 		_update_visual_charge()
 		_emit_state_changed_if_needed(false)
@@ -238,18 +238,9 @@ func _reset_lock_state(clear_target: bool) -> void:
 	_ramp_stacks = 0
 
 func _is_target_valid(target: Node3D) -> bool:
-	if target == null or not is_instance_valid(target):
-		return false
-	if not target.visible:
-		return false
-
-	var origin: Vector3 = WeaponCombatResolver.get_shot_origin(turret)
-	var max_range: float = turret.get_max_assign_range() if turret != null else 0.0
-	if max_range <= 0.0:
-		return false
-	var max_range_sq: float = max_range * max_range
-	var distance_sq: float = origin.distance_squared_to(target.global_position)
-	return distance_sq <= max_range_sq
+	# A preceding damage tick in the same physics step can kill this target.
+	var controller: TurretController = turret.get_controller()
+	return controller != null and controller.is_target_in_reach(self, target)
 
 func _clamp_ramp_stacks_to_effective_max() -> void:
 	var max_stacks: int = get_effective_max_ramp_stacks()

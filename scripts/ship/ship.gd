@@ -446,7 +446,7 @@ func get_hull_repair_cooldown_remaining() -> float:
 func get_hull_repair_cooldown() -> float:
 	return max(hull_repair_cooldown, 0.0)
 
-## Returning from a gateway must not spend nanobots on the shared Back/B input.
+## Leaving a briefing or Pause must not spend nanobots on the shared Back/B input.
 func suppress_hull_repair_until_release() -> void:
 	_hull_repair_input_suppressed = true
 

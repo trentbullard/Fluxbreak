@@ -14,7 +14,7 @@ The goal is not to force a single correct build, but to create shifting incentiv
 - system modifiers
 - available upgrade rolls
 
-### Build Philosophy
+## Build Philosophy
 
 No starting condition should hard-lock a build path.
 
@@ -29,7 +29,7 @@ Examples:
 
 The player should still be able to force unusual builds if willing to accept tradeoffs.
 
-### Upgrade Scope And Delivery
+## Upgrade Scope And Delivery
 
 Upgrade scope should be explicit.
 
@@ -53,7 +53,7 @@ Future implementations should avoid:
 - hidden minion-only bonuses that are difficult to reason about
 - parallel upgrade ownership models that drift out of sync
 
-### Upgrade Categories
+## Upgrade Categories
 
 Upgradeable systems should include nearly every variable affecting combat performance and run efficiency.
 
@@ -88,6 +88,10 @@ They should be treated as a broad design map, not a demand that every upgrade fa
 - anti-hull effectiveness
 
 Weapon scaling should stay legible in combat and should not collapse target-priority gameplay into invisible background damage.
+
+**M1 Fire Control purchases:** [Distributed Fire Control](../../content/data/meta_upgrades/meta_upgrade_fire_group_capacity.tres) adds B–J beyond free group A (25 Flux Anchors for B, 1.35× per successive tier before rounding). [Drone Command Link](../../content/data/meta_upgrades/meta_upgrade_drone_command_link.tres) enables bay membership for 100 Flux Anchors independently of capacity. These are initial playtest prices. Neither purchase is a station offer, consumable allowance or stat modifier.
+
+Campaign and Practice snapshot these unlocks on launch. Change [group targeting](../plans/fire_control_design.md#how-groups-choose-targets) in [Pause → Fire Control](../plans/fire_control_design.md#pause-and-hud), even with only A. Membership and rules survive sector transfers but reset each run. Beams follow their group without an upgrade. Linked bays use their group for launches and reacquisition; the HUD replaces their padlock with a group letter.
 
 ### Damage-Type Specialization
 
@@ -196,7 +200,7 @@ Additional player abilities may be specific to ships. A purchasable nanobot magn
 - drop amplification
 - upgrade efficiency
 
-### Upgrade Availability Philosophy
+## Upgrade Availability Philosophy
 
 Upgrade offerings should always contain partial randomness.
 
@@ -224,7 +228,7 @@ POIs should act as directional nudges rather than absolute gates.
 
 Their role is to bias the run toward certain families of decisions, not to eliminate improvisation.
 
-### Luck Mitigation
+## Luck Mitigation
 
 Players have limited tools to shape upgrade outcomes through permanent purchases in the meta screen's separate Logistics section. These actions preserve uncertainty while giving players deliberate ways to steer a build.
 
@@ -244,13 +248,13 @@ The initial prices above are playtest settings authored in `content/data/logisti
 
 `UpgradeOfferService` owns the reusable offer generation, refresh and exclusion rules. `PoiInstance` owns its current cached stock, and `RunState` owns run-wide uses and excluded families. Upgrade menus handle presentation and purchasing; future upgrade POIs can reuse this service with their own definitions, pools and choice counts. New runs invalidate old stock through a run generation token.
 
-### Build Diversity Follow-Up — October 27, 2026
+## Build Diversity Follow-Up — October 27, 2026
 
 Expand the upgrade pool with more diverse modifiers that can benefit multiple weapon families or create useful interactions between them. Show exactly which weapons, minions and player stats each choice affects. Build on the existing shared modifier and stat-projection systems so combinations remain understandable and maintainable.
 
-Use playtesting to check whether players can form several effective builds across factions, ships and levels of meta investment. Favor meaningful alternative choices and synergies rather than filling the pool with mandatory flat-stat purchases. Ammo specialization, additional abilities and further luck-mitigation extensions remain broader backlog work, not automatic prerequisites for the Steam playtest milestone.
+Use playtesting to check whether players can form several effective builds across factions, ships and levels of meta investment. Favor meaningful alternative choices and synergies rather than filling the pool with mandatory flat-stat purchases. Validate balance of the existing pool for release; ammo specialization, additional abilities and further luck-mitigation extensions remain deferred.
 
-### Design Principle
+## Design Principle
 
 A strong run should feel partially built and partially discovered.
 

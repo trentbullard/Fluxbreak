@@ -7,7 +7,7 @@ Detailed design intent for specific system families lives in dedicated files:
 - [Wave System](./wave_system.md)
 - [Upgrade System](./upgrade_system.md)
 
-The [current roadmap](../plans/next_gameplay_milestones.md) tracks implementation status and the Steam playtest milestone. The planned systems below describe the broader finished-game direction; they are not all prerequisites for a playtest or Steam publishing.
+The [release roadmap](../plans/next_gameplay_milestones.md) sets Steam Direct scope and priorities. The design examples and deferred extensions below are not additional release requirements.
 
 ## Cross-System Guardrails
 
@@ -86,20 +86,20 @@ Meta investment may create a satisfying power fantasy. It should still leave mea
 
 Meta progression should support replay longevity without making early runs trivial or late runs solved.
 
-### Current Balance Observation — October 27, 2026
+### Historical Balance Observation — October 27, 2026
 
-The current creator playtest baseline feels reasonably balanced: a fresh Rookie with Fighter Mk1 finds survival through roughly wave 10 challenging, while an Ace with Heavy Bruiser and substantial meta investment feels like a power fantasy. Preserve those useful reference cases while collecting independent playtest feedback; this is an observation, not a completed balance guarantee.
+In the creator's October playtest, a fresh Rookie with Fighter Mk1 found survival through roughly wave 10 challenging, while an Ace with Heavy Bruiser and substantial meta investment felt like a power fantasy. The [current roster](pilots.md) maps those profiles to Laura and Trey. Recheck both cases with independent players; the earlier observation is not a current balance guarantee.
 
 Campaign randomly chooses a faction and retains it throughout the run. Restarting until an easier faction appears may nevertheless provide an efficient farming route. Assess faction difficulty, reward efficiency and restart behavior together before choosing a remedy. No restart penalty, reward rule or faction-selection change is decided here. Practice retains faction selection and grants no persistent progression, records or unlocks.
 
-## Planned Utility, Ability And Settings Work — October 27, 2026
+## Deferred Utility, Ability And Settings Work — October 27, 2026
 
 - Add a purchasable nanobot magnet tool, either single-use or activatable. Acquisition, activation, lifetime and cost remain design decisions. This is additional to the existing passive pickup range, attraction behavior and salvage upgrades.
 - Expand player abilities, potentially with abilities specific to individual ships. Their role should strengthen ship identity and add readable decisions; a particular ability roster or resource system is not yet selected.
 - Add more points of interest with distinct risk, cost and payoff, building on existing docking and the run economy. Salvage beacons, refit stations and bounty relays remain candidate designs in the roadmap.
 - Expand settings available during a run with audio controls and performance/quality options. Flight-camera settings already exist in the main menu and pause menu; this work extends that foundation rather than replacing flight handling.
 
-## Planned Local Save Protection — October 27, 2026
+## Deferred Local Save Protection — October 27, 2026
 
 The current progression/statistics file is `user://highscore.cfg`. Encrypting it and possibly relocating it from the current Godot user-data folder are backlog items. Any change should preserve existing progression through an explicit migration and keep test saves isolated. The destination, format and migration behavior are not decided.
 

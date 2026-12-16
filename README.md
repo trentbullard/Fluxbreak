@@ -4,6 +4,8 @@ Fluxbreak is a roguelike space auto-battler built in Godot 4.7.2. You pilot a sh
 
 The game is built around auto-combat rather than manual aiming. Your job is to stay alive, hold a readable combat line, and stack synergies that carry deeper into the run. The intended feel is dark futurepunk: sharp silhouettes, neon accents, industrial grime, crunchy combat feedback, and a clean HUD that stays legible when the screen gets busy.
 
+**Development focus:** Prepare Fluxbreak for commercial release through Steam Direct. The [release roadmap](docs/plans/next_gameplay_milestones.md) is the source of truth for priorities, completion status and the deferred backlog.
+
 ## Core Pillars
 
 - Auto-combat with hit/miss-driven weapon resolution
@@ -25,52 +27,36 @@ The game is built around auto-combat rather than manual aiming. Your job is to s
 
 ## Current Content Snapshot
 
-- Home opens Play, Hangar, Upgrades, Information, Settings, or Exit. Play shows the current loadout and offers Change Loadout; Hangar offers selection details and Continue To Play. Back or Escape returns to Home, and closing Upgrades returns to the page that opened it.
-- The passive 3D hangar displays existing ships and placeholder pilot stand-ins, with a smooth camera moving between selection bays. Settings includes master volume, fullscreen, control instructions, and Animate Hangar, which can be disabled to reduce motion.
-- Campaign keeps two played stages. Its first boss opens a cyan hexagonal Salvage Corridor gateway and an amber chevron Assault Lane gateway. The briefing supports mouse, keyboard, and controller confirmation; Escape, Back, or Not yet returns to flight. Your faction, ship, upgrades, and nanobots carry forward. Practice retains its existing short encounter.
-- Enemies and bosses use occasional lateral spacing pulses away from the nearest crowded ship or target. Tight overlaps use stable escape directions; committed attacks retain their original movement. POIs are excluded from spacing.
-- Current prototype pilot profiles are `Rookie`, `Ace`, and `Technician`. The five planned narrative characters are Trey, Laura, Roman, The Captain and Cami; their character presentation, dialogue and intros remain future work.
-- Ships include `Fighter Mk1`, `Heavy Bruiser`, and `Drone Carrier`
-- Weapons currently include pulse, laser, particle-beam and drone-based loadout pieces
-- Upgrade families cover hull, shields, targeting, systems, salvage, and thrusters
-- Enemy content includes Machines, Mercs, Bugs, and Greys, with faction wave decks, bosses, and wave-directed scaling
-- Mercs have five regular ship classes, ten wave cards, Contract Enforcer, and Vanguard Flagship. Merc Practice teaches all five classes and draws one boss; Campaign uses Enforcer at the gateway and Flagship at the finale.
-- Bugs have five regular organisms and ten wave cards. Bug Practice teaches the full hive and draws one boss; Campaign uses Nestbreaker Matron at the gateway and The First Queen at the finale.
-- Greys have five regular ship classes and ten wave cards. Grey Practice teaches the full fleet and draws one boss; Campaign uses The Witness at the gateway and The Veiled Mind at the finale.
-- Enemy purchasing/delivery and late-wave/second-sector budgets support overlapping pressure. Boss arrival preserves the battlefield; surviving minions persist after their summoner dies, and boss defeat advances the run immediately.
-- Nanobot reward growth is reduced. Separate swarms decay over 120 active gameplay seconds and use larger bright particles with dark outlines. Merc, Bug and Grey attack fields avoid redundant warning meshes; Sporeling clouds use static sprites and independent poison ticks.
-- Flight Camera settings are available from the main menu and pause while retaining the original follow camera. Pause also shows stats, map/faction modifiers and purchased upgrades; stage helper text remains there after fading from gameplay.
-- Compact enemy/target nameplates combine faction/name with blue shield and red hull sections and shrink with distance. Information uses reusable rotating previews and details for discovered enemies and eligible weapons/ships; pilots currently have placeholder icons.
-- The meta screen has a separate Logistics section for permanent per-run allowances: up to three Refresh Stock uses and one Blacklist. Upgrade POIs share those uses across sectors, preserve stock between visits, and keep their weapon offer separate. Blacklist excludes an upgrade family and all its tiers for that run without removing purchased upgrades.
+- **Bay 07:** The main-menu Hangar shows individual pilot models with idle and step animations. The selected parked ship changes on a rotating lift. Disable **Animate hangar** in Settings for still selections. Play shows the loadout and offers **Change Loadout**.
+- **Crew and fleet:** Start with Laura. Campaign unlocks Trey, Roman, Cami and The Captain. The five hulls are Fighter Mk1, Heavy Bruiser, Drone Carrier, Shrike and Meridian. The [pilot and unlock table](docs/vision/pilots.md) covers starter weapons, shared hulls and legacy progress.
+- **Flight and combat:** All five hulls support assisted lateral strafing, reactive Reaction Control System (RCS) plumes and separate Bluewake main exhaust. Build around pulse guns, lasers, particle beams or drones.
+- **Encounters:** [Machines, Mercs, Bugs and Greys](docs/vision/factions.md) have faction-specific wave decks, bosses and Practice encounters. Boss arrival leaves survivors in play. Learn the [sector tradeoffs and salvage rules](docs/vision/gameplay.md#current-campaign-sector-choices) before committing to a route.
+- **Upgrades:** Improve hull, shields, targeting, systems, salvage and thrusters. [Logistics](docs/vision/upgrade_system.md#current-logistics--november-2-2026) grants up to three Refresh Stock uses and one Blacklist per run. Stations retain stock between visits and keep weapon offers separate.
+- **Information and settings:** Inspect discovered enemies and eligible ships and weapons in rotating previews. Pilot entries here still use unlock markers, separate from the Hangar models. Settings includes master volume, fullscreen and controls. Adjust the [flight camera](docs/plans/camera_settings.md) here or in Pause, where stage hints, stats, modifiers and purchased upgrades remain available.
 
 ## Controls
 
-### Keyboard and Mouse
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Pitch / yaw | Mouse | Left stick |
+| Thrust / reverse | `W` / `S` | Right / left trigger |
+| Strafe left / right | `A` / `D` | Right stick horizontally |
+| Roll left / right | `Q` / `E` | Left / right shoulder |
+| Boost | `Shift` | South face button |
+| Hull repair | `R` | East face button |
+| Pause | `Esc` | Start/Menu |
 
-- Mouse: pitch and yaw
-- `W`: thrust
-- `S`: reverse thrust
-- `Q` / `E`: roll left / right
-- `Shift`: boost
-- `R`: hull repair
-- `Esc`: pause
+Strafe while turning, rolling or thrusting. Release strafe and flight assist brakes sideways drift. The reticle guides steering; targeting and firing are automatic. [Flight and targeting details](docs/vision/gameplay.md#flight-and-automatic-targeting)
 
-### Controller
+**Pause → [Fire Control](docs/plans/fire_control_design.md#pause-and-hud):** click the lower-right button or go up from Resume. Select a group, then use left/right to change its distribution, priority or a weapon's assignment. Edits are immediate; Back returns to Pause. HUD letters identify groups. A padlock means the drone bay still attacks autonomously.
 
-- Left stick: pitch and yaw
-- Triggers: thrust and reverse thrust
-- Shoulder buttons: roll
-- South face button: boost
-- East face button: hull repair
-- Start/Menu: pause
-
-Combat targeting and firing are handled automatically by the ship's weapon systems.
+Group A is free and supports every rule. Spend Flux Anchors between runs to unlock B–J or Drone Command Link. Unlocks persist; each run starts with all controllable weapons in A on Spread / Default.
 
 ## Tech
 
 - Engine: Godot 4.7.2
 - Language: typed GDScript
-- Project version: `0.5.9`
+- Project version: `0.5.10`
 
 ## Running The Project
 
@@ -104,28 +90,13 @@ Fluxbreak is aiming for readable chaos. The guiding rubric for new work is simpl
 - prefer data-driven content over hard-coded behavior
 - keep the game fast on mid-tier hardware
 
-## TODO
+## Release path
 
-See the [roadmap and completion checklist](docs/plans/next_gameplay_milestones.md) for current progress, open decisions and the full backlog. Updated October 27, 2026.
+1. **Store presence and Coming Soon:** playtest [Fire Control](docs/plans/fire_control_implementation.md#1c--pause-page-and-hud), refresh enemy models and prepare representative store materials.
+2. **Onboarding and demo readiness:** teach the game through play, introduce each pilot, add gameplay music and test an unassisted first run. Public demo distribution is undecided.
+3. **Commercial release candidate:** implement Endless, validate long runs, persistence and exported builds, then complete Steam review and launch preparation.
 
-The next intended public milestone is a **polished Steam Playtest build**, after the owner is happy with polish and a selected set of small enhancements. The owner's three goals for a complete game are adaptive stage music, five characters with dialogue, and emotionally compelling character intro animations/montages. Those goals are tracked separately from the initial Playtest scope.
-
-- [x] Four factions, Campaign sector choices/modifiers, wave-pressure improvements and Practice progression isolation.
-- [x] Main-menu/Hangar overhaul, Information previews/details, flight-camera settings, pause modifier history and compact distance-scaled nameplates.
-- [ ] Prepare and externally test a polished Steam Playtest candidate, including onboarding, full-run reliability and late-game performance on ordinary hardware.
-- [ ] Create adaptive stage music, exploring several 3–4 minute loops at different BPMs/intensities and transitions in both directions.
-- [ ] Implement the five narrative characters and their dialogue interactions.
-- [ ] Create character intro animations/montages that establish relationships and emotional motivation.
-- [ ] Expand in-run audio/performance settings, player abilities and a purchasable single-use or activated nanobot magnet.
-- [x] Add Refresh Stock and Blacklist tools, purchased as permanent per-run allowances in Logistics.
-- [ ] Add more cross-weapon upgrades and build diversity.
-- [ ] Expand POIs, ammo specialization, faction-stage modifiers, and elite/special enemies with readable indicators.
-- [ ] Implement the fifth faction and further faction progression variants.
-- [ ] Review faction balance and the incentive to restart Campaign for an easier faction to farm.
-- [ ] Explore encrypted progression/high-score storage and a dedicated save folder with safe migration of existing data.
-- [ ] Consider improved self-made, commissioned or licensed ship/enemy/weapon/pilot assets where useful.
-
-Self-authored music and presentation remain the preferred first approach. Small prototypes will establish a manageable style; commissioning or buying assets is optional. The wider backlog does not automatically block Steam publishing.
+See the [roadmap](docs/plans/next_gameplay_milestones.md) for decisions and acceptance criteria, the [production checklist](docs/release/PRODUCTION_CHECKLIST.md) for release validation and the [vision](docs/vision/vision.md) for design direction. A Windows build is not a Steam release.
 
 ## License
 

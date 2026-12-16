@@ -626,13 +626,17 @@ func apply_meta_upgrades(new_levels: Dictionary) -> bool:
 	return apply_meta_purchases(new_levels, get_current_logistics_levels())
 
 ## One balance check and save commits both sections, including staged refunds.
-## Changing Logistics during a live run is disallowed; allowances are snapshots.
+## Logistics and Fire Control are launch snapshots, never in-run purchases.
 func apply_meta_purchases(new_upgrade_levels: Dictionary, new_logistics_levels: Dictionary) -> bool:
 	var normalized_levels: Dictionary = _normalize_meta_upgrade_levels(new_upgrade_levels)
 	var normalized_logistics: Dictionary = _normalize_logistics_levels(new_logistics_levels)
 	var current_logistics: Dictionary = get_current_logistics_levels()
-	if _run_active and normalized_logistics != current_logistics:
-		return false
+	if _run_active:
+		if normalized_logistics != current_logistics:
+			return false
+		for id: String in [MetaUpgradeDef.FIRE_GROUP_CAPACITY_ID, MetaUpgradeDef.DRONE_COMMAND_LINK_ID]:
+			if int(normalized_levels.get(id, 0)) != get_meta_upgrade_level(id):
+				return false
 	var cost: int = _calculate_meta_upgrade_transition_cost(_meta_upgrade_levels, normalized_levels)
 	cost += _calculate_logistics_transition_cost(current_logistics, normalized_logistics)
 	if cost > flux_anchors:
@@ -649,19 +653,17 @@ func apply_meta_purchases(new_upgrade_levels: Dictionary, new_logistics_levels: 
 		logistics_applied.emit(get_current_logistics_levels())
 	return true
 
+func _bounded_purchase_level(raw_level: Variant, max_tiers: int) -> int:
+	if raw_level is int or (raw_level is float and is_finite(float(raw_level))) or (raw_level is String and String(raw_level).is_valid_int()):
+		return clampi(int(raw_level), 0, maxi(max_tiers, 0))
+	return 0
+
 func _normalize_logistics_levels(levels: Dictionary) -> Dictionary:
 	var normalized: Dictionary = {}
 	for definition: LogisticsDef in get_all_logistics():
 		if definition.id.is_empty():
 			continue
-		var raw_level: Variant = levels.get(definition.id, 0)
-		var level: int = 0
-		if raw_level is int:
-			level = clampi(int(raw_level), 0, maxi(definition.max_tiers, 0))
-		elif raw_level is float and is_finite(float(raw_level)):
-			level = clampi(int(raw_level), 0, maxi(definition.max_tiers, 0))
-		elif raw_level is String and String(raw_level).is_valid_int():
-			level = clampi(int(raw_level), 0, maxi(definition.max_tiers, 0))
+		var level: int = _bounded_purchase_level(levels.get(definition.id, 0), definition.max_tiers)
 		if level > 0:
 			normalized[definition.id] = level
 	return normalized
@@ -679,7 +681,7 @@ func _normalize_meta_upgrade_levels(levels: Dictionary) -> Dictionary:
 	for upgrade: MetaUpgradeDef in get_all_meta_upgrades():
 		if upgrade == null or upgrade.id == "":
 			continue
-		var level: int = clamp(int(levels.get(upgrade.id, 0)), 0, upgrade.max_tiers)
+		var level: int = _bounded_purchase_level(levels.get(upgrade.id, 0), upgrade.max_tiers)
 		if level > 0:
 			normalized[upgrade.id] = level
 	return normalized
@@ -1283,6 +1285,7 @@ func _get_stage_completion_key(stage: StageDef) -> String:
 	return stage.resource_path
 
 func _clear_run_progression() -> void:
+	RunState.fire_control.reset_defaults()
 	_pending_damage_taken.clear()
 	_active_run_definition = null
 	_active_stage_index = -1
@@ -1760,8 +1763,10 @@ func _load_user_data() -> void:
 			_meta_stats_global = _load_meta_stat_section(cfg, section)
 			continue
 		if section == META_UPGRADES_SECTION:
-			for key in cfg.get_section_keys(section):
-				_meta_upgrade_levels[String(key)] = max(0, int(cfg.get_value(section, key, 0)))
+			var loaded_upgrades: Dictionary = {}
+			for key: String in cfg.get_section_keys(section):
+				loaded_upgrades[key] = cfg.get_value(section, key, 0)
+			_meta_upgrade_levels = _normalize_meta_upgrade_levels(loaded_upgrades)
 			continue
 		if section == LOGISTICS_SECTION:
 			var loaded_logistics: Dictionary = {}
@@ -1839,9 +1844,6 @@ func _save_user_data() -> void:
 		if section.begins_with(BOSS_STATS_PILOT_SECTION_PREFIX):
 			cfg.erase_section(section)
 			continue
-		if section == META_UPGRADES_SECTION:
-			cfg.erase_section(section)
-			continue
 		if section == LOGISTICS_SECTION:
 			cfg.erase_section(section)
 			continue
@@ -1897,10 +1899,13 @@ func _save_user_data() -> void:
 			continue
 		cfg.set_value(weapon_section, SELECTION_KEY_SELECTED_WEAPON_ID, weapon_id)
 
-	for upgrade_id in _meta_upgrade_levels.keys():
-		var level: int = max(0, int(_meta_upgrade_levels[upgrade_id]))
+	# Only rewrite known purchases. Keep entries from a different catalog intact.
+	for upgrade: MetaUpgradeDef in get_all_meta_upgrades():
+		var level: int = get_meta_upgrade_level(upgrade.id)
 		if level > 0:
-			cfg.set_value(META_UPGRADES_SECTION, String(upgrade_id), level)
+			cfg.set_value(META_UPGRADES_SECTION, upgrade.id, level)
+		elif cfg.has_section_key(META_UPGRADES_SECTION, upgrade.id):
+			cfg.erase_section_key(META_UPGRADES_SECTION, upgrade.id)
 	for logistics_id: String in get_current_logistics_levels():
 		cfg.set_value(LOGISTICS_SECTION, logistics_id, get_logistics_level(logistics_id))
 

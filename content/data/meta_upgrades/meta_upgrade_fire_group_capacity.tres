@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MetaUpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/meta_upgrade_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "fire_group_capacity"
+display_name = "Distributed Fire Control"
+description = "Unlock one more fire group per tier, from B to J. Configure each group in Pause > Fire Control. A is free."
+max_tiers = 9
+base_cost = 25
+cost_multiplier = 1.35
