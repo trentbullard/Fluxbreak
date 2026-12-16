@@ -7,42 +7,97 @@
 [node name="Anchors" type="Node3D" parent="." unique_id=1697086787]
 
 [node name="TopMiddle" type="Marker3D" parent="Anchors" unique_id=1584545836]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -1.7)
 
 [node name="TopL" type="Marker3D" parent="Anchors" unique_id=915682721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.8000001, 1)
 
 [node name="TopR" type="Marker3D" parent="Anchors" unique_id=1354290441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.8000001, 1)
 
 [node name="WingLT" type="Marker3D" parent="Anchors" unique_id=1929958259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.90000004, 2.5)
 
 [node name="WingRT" type="Marker3D" parent="Anchors" unique_id=434588181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0.90000004, 2.5)
 
 [node name="WingLB" type="Marker3D" parent="Anchors" unique_id=484588135]
-transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -5.2000003, -0.4, 3.6000001)
 
 [node name="WingRB" type="Marker3D" parent="Anchors" unique_id=811700913]
-transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 5.2000003, -0.4, 3.6000001)
 
 [node name="BottomMiddle" type="Marker3D" parent="Anchors" unique_id=42838623]
-transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, -1.1, 3)
 
 [node name="BottomL" type="Marker3D" parent="Anchors" unique_id=1080731513]
-transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -3.3, -1.1, 2)
 
 [node name="BottomR" type="Marker3D" parent="Anchors" unique_id=841395931]
-transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 3.3000002, -1.1, 2)
 
 [node name="StowParking" type="Marker3D" parent="Anchors" unique_id=283999059]
 
 [node name="Thrusters" type="Node3D" parent="." unique_id=663674710]
 
 [node name="ThrusterL" type="Marker3D" parent="Thrusters" unique_id=1124806630]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -2.734, 0.011, 7.58)
 
 [node name="ThrusterR" type="Marker3D" parent="Thrusters" unique_id=1568734989]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.734, 0.011, 7.58)
 
 [node name="ThrusterC" type="Marker3D" parent="Thrusters" unique_id=1557369702]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.099, 8.27)
 
 [node name="ShieldSocket" type="Marker3D" parent="." unique_id=1117840465]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+
+[node name="RCS" type="Node3D" parent="." unique_id=1679486473]
+
+[node name="ForeSidePort" type="Marker3D" parent="RCS" unique_id=1277900068]
+transform = Transform3D(0, 0, -1.42, 0, 1.42, 0, 1.42, 0, 0, -3.778534, 0.05, -5.8324)
+
+[node name="ForeSideStarboard" type="Marker3D" parent="RCS" unique_id=604047928]
+transform = Transform3D(0, 0, 1.42, 0, 1.42, 0, -1.42, 0, 0, 3.778534, 0.05, -5.8324)
+
+[node name="AftSidePort" type="Marker3D" parent="RCS" unique_id=570836299]
+transform = Transform3D(0, 0, -1.42, 0, 1.42, 0, 1.42, 0, 0, -6.403976, 0.1319, 3.1676)
+
+[node name="AftSideStarboard" type="Marker3D" parent="RCS" unique_id=1906257968]
+transform = Transform3D(0, 0, 1.42, 0, 1.42, 0, -1.42, 0, 0, 6.403976, 0.1319, 3.1676)
+
+[node name="ForeTopPort" type="Marker3D" parent="RCS" unique_id=588557118]
+transform = Transform3D(1.42, 0, 0, 0, 0, 1.42, 0, -1.42, 0, -2.7038, 1.176292, -5.53)
+
+[node name="ForeTopStarboard" type="Marker3D" parent="RCS" unique_id=1126493019]
+transform = Transform3D(1.42, 0, 0, 0, 0, 1.42, 0, -1.42, 0, 2.7038, 1.176292, -5.53)
+
+[node name="AftTopPort" type="Marker3D" parent="RCS" unique_id=510098131]
+transform = Transform3D(1.42, 0, 0, 0, 0, 1.42, 0, -1.42, 0, -3.4843, 1.264, 5.6443)
+
+[node name="AftTopStarboard" type="Marker3D" parent="RCS" unique_id=1104929925]
+transform = Transform3D(1.42, 0, 0, 0, 0, 1.42, 0, -1.42, 0, 3.4843, 1.264, 5.6443)
+
+[node name="ForeBellyPort" type="Marker3D" parent="RCS" unique_id=310210059]
+transform = Transform3D(1.42, 0, 0, 0, 0, -1.42, 0, 1.42, 0, -2.86, -0.9617, -5.4519)
+
+[node name="ForeBellyStarboard" type="Marker3D" parent="RCS" unique_id=766478331]
+transform = Transform3D(1.42, 0, 0, 0, 0, -1.42, 0, 1.42, 0, 2.86, -0.9617, -5.4519)
+
+[node name="AftBellyPort" type="Marker3D" parent="RCS" unique_id=1088342136]
+transform = Transform3D(1.42, 0, 0, 0, 0, -1.42, 0, 1.42, 0, -3.25, -0.982368, 5.41)
+
+[node name="AftBellyStarboard" type="Marker3D" parent="RCS" unique_id=319980824]
+transform = Transform3D(1.42, 0, 0, 0, 0, -1.42, 0, 1.42, 0, 3.25, -0.982368, 5.41)
+
+[node name="BowPort" type="Marker3D" parent="RCS" unique_id=1923948398]
+transform = Transform3D(-1.42, 0, 0, 0, 1.42, 0, 0, 0, -1.42, -2.36, 0.2762, -8.164001)
+
+[node name="BowStarboard" type="Marker3D" parent="RCS" unique_id=1644775591]
+transform = Transform3D(-1.42, 0, 0, 0, 1.42, 0, 0, 0, -1.42, 2.36, 0.2762, -8.164001)
+
+[node name="SternPort" type="Marker3D" parent="RCS" unique_id=1679506915]
+transform = Transform3D(1.42, 0, 0, 0, 1.42, 0, 0, 0, 1.42, -5.3219, -0.06, 4.6418)
+
+[node name="SternStarboard" type="Marker3D" parent="RCS" unique_id=51974776]
+transform = Transform3D(1.42, 0, 0, 0, 1.42, 0, 0, 0, 1.42, 5.3219, -0.06, 4.6418)

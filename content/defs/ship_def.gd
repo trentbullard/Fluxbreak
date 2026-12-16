@@ -19,9 +19,13 @@ class_name ShipDef
 
 @export var max_speed_forward: float = 400.0
 @export var max_speed_reverse: float = 60.0
+## Maximum powered strafe speed in either local X direction (m/s).
+@export var max_speed_lateral: float = 100.0
 @export var drag: float = 0.01
 @export var accel_forward: float = 100.0
 @export var accel_reverse: float = 60.0
+## Full lateral thrust (m/s²), independent of main engine boost.
+@export var accel_lateral: float = 65.0
 @export var boost_mult: float = 1.5
 @export_enum("Combine", "Replace") var rigidbody_linear_damp_mode: int = RigidBody3D.DAMP_MODE_REPLACE
 @export var rigidbody_linear_damp: float = 0.0

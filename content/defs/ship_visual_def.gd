@@ -30,4 +30,6 @@ class_name ShipVisualDef
 @export var camera_fov: float = 90.0
 
 @export_category("Thrusters")
+## Optional replacement for each marker's particles. Leave empty for the original exhaust.
+@export var bluewake_profile: BluewakeProfile
 @export var thrusters: Array[ShipThrusterDef] = []

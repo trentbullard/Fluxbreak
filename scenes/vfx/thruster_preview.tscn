@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bbw7w8pa6riig" path="res://scripts/vfx/thruster_preview.gd" id="1_demo"]
+[ext_resource type="PackedScene" uid="uid://bhq0lutymtfke" path="res://scenes/ship/starter_fighter_mk1.tscn" id="2_ship"]
+[ext_resource type="Script" uid="uid://dd51sb5c8mnv7" path="res://scripts/vfx/jet_stream.gd" id="3_jet"]
+[ext_resource type="FontFile" uid="uid://dtkmmkanjxyxd" path="res://assets/fonts/Orbitron/Orbitron-Regular.ttf" id="4_display"]
+[ext_resource type="Texture2D" uid="uid://smu5ije51mq7" path="res://assets/spheremaps/rich_blue_nebulae_1.png" id="5_sky"]
+[ext_resource type="Shader" uid="uid://buho7rxe1c0fs" path="res://scripts/vfx/thruster_horizon.gdshader" id="6_planet"]
+[ext_resource type="Resource" path="res://content/data/vfx/bluewake.tres" id="7_bluewake"]
+
+[sub_resource type="PanoramaSkyMaterial" id="Panorama"]
+panorama = ExtResource("5_sky")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Panorama")
+
+[sub_resource type="Environment" id="Orbit"]
+background_mode = 2
+background_energy_multiplier = 1.22
+sky = SubResource("Sky")
+sky_rotation = Vector3(-0.54, 0.46, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.56, 0.69, 0.86, 1)
+ambient_light_energy = 1.65
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_white = 4.5
+glow_enabled = true
+glow_intensity = 0.71
+glow_strength = 0.64
+glow_bloom = 0.01
+glow_blend_mode = 0
+glow_hdr_threshold = 0.9
+
+[sub_resource type="Theme" id="FlightDisplay"]
+default_font = ExtResource("4_display")
+default_font_size = 14
+
+[sub_resource type="ShaderMaterial" id="Atmosphere"]
+shader = ExtResource("6_planet")
+
+[sub_resource type="SphereMesh" id="Planet"]
+material = SubResource("Atmosphere")
+radius = 460.0
+height = 920.0
+radial_segments = 256
+rings = 192
+
+[node name="ThrusterPreview" type="Node3D"]
+script = ExtResource("1_demo")
+bluewake_profile = ExtResource("7_bluewake")
+
+[node name="Orbit" type="WorldEnvironment" parent="."]
+environment = SubResource("Orbit")
+
+[node name="Planet" type="MeshInstance3D" parent="."]
+position = Vector3(0, -515, 0)
+mesh = SubResource("Planet")
+cast_shadow = 0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-44, -38, 0)
+light_color = Color(1, 0.827, 0.66, 1)
+light_energy = 2.4
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(10, 147, 0)
+light_color = Color(0.41, 0.7, 1, 1)
+light_energy = 1.1
+
+[node name="Kestrel" parent="." instance=ExtResource("2_ship")]
+
+[node name="Port" type="MeshInstance3D" parent="Kestrel"]
+position = Vector3(-0.536, -0.105, 4.88)
+script = ExtResource("3_jet")
+
+[node name="Starboard" type="MeshInstance3D" parent="Kestrel"]
+position = Vector3(0.536, -0.105, 4.88)
+script = ExtResource("3_jet")
+
+[node name="Spill" type="OmniLight3D" parent="Kestrel"]
+position = Vector3(0, -0.05, 5.65)
+omni_range = 3.8
+light_specular = 0.45
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 44.0
+
+[node name="Fill" type="OmniLight3D" parent="Camera"]
+position = Vector3(5.34, 2.84, -4.66)
+light_color = Color(0.77, 0.88, 1, 1)
+light_energy = 1.5
+omni_range = 40.0
+omni_attenuation = -0.5
+
+[node name="Display" type="CanvasLayer" parent="."]
+
+[node name="Readout" type="Control" parent="Display"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("FlightDisplay")
+
+[node name="Choices" type="HBoxContainer" parent="Display/Readout"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -68.0
+offset_bottom = -26.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 7

@@ -6,12 +6,13 @@
 [ext_resource type="PackedScene" uid="uid://yo2mi8h7ihfj" path="res://scenes/explosion.tscn" id="3"]
 [ext_resource type="Script" uid="uid://c35jeiv6o1idc" path="res://content/defs/ship_loadout_def.gd" id="4_noawc"]
 [ext_resource type="PackedScene" uid="uid://bt8noxg4b1lvq" path="res://scenes/ship/starter_fighter_mk1_layout.tscn" id="4_tup14"]
-[ext_resource type="PackedScene" uid="uid://bmt72uludsmi4" path="res://assets/meshes/fighter_mk1.glb" id="5_tup14"]
+[ext_resource type="PackedScene" uid="uid://bhq0lutymtfke" path="res://scenes/ship/starter_fighter_mk1.tscn" id="5_tup14"]
 [ext_resource type="Script" uid="uid://c62ptiux8ivvl" path="res://content/defs/ship_visual_def.gd" id="6_n73qf"]
 [ext_resource type="Script" uid="uid://bmnwycqihygiu" path="res://content/defs/unlock_requirement.gd" id="7_1mofl"]
 [ext_resource type="Material" uid="uid://dye8ie53a0ych" path="res://content/materials/shield.tres" id="7_dlk1n"]
 [ext_resource type="Script" uid="uid://d0g8qkgplpfwq" path="res://content/defs/ship_shield_def.gd" id="7_n73qf"]
 [ext_resource type="Script" uid="uid://kmmrm5to02a2" path="res://content/defs/ship_thruster_def.gd" id="7_vb2be"]
+[ext_resource type="Resource" path="res://content/data/vfx/bluewake.tres" id="8_bluewake"]
 [ext_resource type="SphereMesh" uid="uid://dnsbqag21mm1l" path="res://assets/meshes/shield.tres" id="8_h3va4"]
 [ext_resource type="PackedScene" uid="uid://bj012u42vcetv" path="res://scenes/ship/thruster_particles.tscn" id="9_85j73"]
 [ext_resource type="Resource" uid="uid://bskk7qmspf063" path="res://content/data/weapons/laser_bolt_mk1.tres" id="9_jg2fe"]
@@ -82,7 +83,7 @@ metadata/_custom_type_script = "uid://d0g8qkgplpfwq"
 [sub_resource type="Resource" id="Resource_tup14"]
 script = ExtResource("7_vb2be")
 thruster_name = &"ThrusterL"
-marker_path = NodePath("Thrusters/Thruster2")
+marker_path = NodePath("Thrusters/ThrusterL")
 particles_scene = ExtResource("9_85j73")
 color = Color(1, 0.40392157, 0, 1)
 emission_color = Color(0.40392157, 0.61960787, 1, 1)
@@ -92,7 +93,7 @@ metadata/_custom_type_script = "uid://kmmrm5to02a2"
 [sub_resource type="Resource" id="Resource_n73qf"]
 script = ExtResource("7_vb2be")
 thruster_name = &"ThrusterR"
-marker_path = NodePath("Thrusters/Thruster")
+marker_path = NodePath("Thrusters/ThrusterR")
 particles_scene = ExtResource("9_85j73")
 color = Color(1, 0.40392157, 0, 1)
 emission_color = Color(0.40392157, 0.61960787, 1, 1)
@@ -106,6 +107,7 @@ model_scene = ExtResource("5_tup14")
 mount_layout_policy = ExtResource("10_j4q2d")
 shield = SubResource("Resource_vb2be")
 camera_fov = 75.0
+bluewake_profile = ExtResource("8_bluewake")
 thrusters = Array[ExtResource("7_vb2be")]([SubResource("Resource_tup14"), SubResource("Resource_n73qf")])
 metadata/_custom_type_script = "uid://c62ptiux8ivvl"
 

@@ -116,8 +116,8 @@ OptionButton/styles/normal = SubResource("normal")
 OptionButton/styles/pressed = SubResource("pressed")
 
 [sub_resource type="Gradient" id="shade"]
-offsets = PackedFloat32Array(0, 0.46, 1)
-colors = PackedColorArray(0.012, 0.022, 0.035, 0.98, 0.012, 0.022, 0.035, 0.76, 0.012, 0.022, 0.035, 0.02)
+offsets = PackedFloat32Array(0, 0.31, 0.435, 1)
+colors = PackedColorArray(0.012, 0.022, 0.035, 0.88, 0.012, 0.022, 0.035, 0.76, 0.012, 0.022, 0.035, 0.03, 0.012, 0.022, 0.035, 0)
 
 [sub_resource type="GradientTexture2D" id="shade_texture"]
 gradient = SubResource("shade")
@@ -183,10 +183,11 @@ stretch = true
 [node name="HangarViewport" type="SubViewport" parent="HangarBackground" unique_id=799004676]
 own_world_3d = true
 handle_input_locally = false
-msaa_3d = 1
+msaa_3d = 2
+screen_space_aa = 1
 gui_disable_input = true
 size = Vector2i(1152, 648)
-render_target_update_mode = 4
+render_target_update_mode = 1
 
 [node name="HangarPreview" parent="HangarBackground/HangarViewport" unique_id=1061715967 instance=ExtResource("hangar")]
 
@@ -546,11 +547,11 @@ visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.67, 0.79, 0.83, 1)
 theme_override_font_sizes/font_size = 17
-text = "FLIGHT
-W/S thrust · Q/E roll · Mouse steer
-Shift boost · R repair · Esc pause
-Controller: stick steer · triggers thrust
-Shoulders roll · A boost · B repair"
+text = "W/S thrust · A/D strafe · Q/E roll
+Mouse steer · Shift boost · R repair
+Left stick steer · Right stick strafe
+Triggers thrust · Shoulders roll
+A boost · B repair · Esc/Start pause"
 autowrap_mode = 3
 
 [node name="BackContainer" type="CenterContainer" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer" unique_id=2022837762]
@@ -574,10 +575,10 @@ theme_override_font_sizes/font_size = 16
 [node name="PreviewCaption" type="PanelContainer" parent="." unique_id=1178395866]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.55
-anchor_top = 0.83
-anchor_right = 0.96
-anchor_bottom = 0.94
+anchor_left = 0.465
+anchor_top = 0.79
+anchor_right = 0.775
+anchor_bottom = 0.90
 mouse_filter = 2
 theme_override_styles/panel = SubResource("panel")
 
@@ -585,13 +586,21 @@ theme_override_styles/panel = SubResource("panel")
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_bottom = 6
 
 [node name="Names" type="VBoxContainer" parent="PreviewCaption/Margin" unique_id=343034323]
 layout_mode = 2
 mouse_filter = 2
+alignment = 1
+
+[node name="LoadoutLabel" type="Label" parent="PreviewCaption/Margin/Names"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.73, 0.42, 1)
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 12
+text = "SELECTED LOADOUT"
 
 [node name="ShipName" type="Label" parent="PreviewCaption/Margin/Names" unique_id=1862255172]
 layout_mode = 2
@@ -724,6 +733,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_outline_color = Color(0.012, 0.022, 0.035, 0.95)
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 17
 text = "Flux Anchors: 0"
 horizontal_alignment = 2
@@ -768,6 +779,8 @@ offset_left = 180.0
 offset_top = -34.0
 offset_right = -16.0
 offset_bottom = -10.0
-theme_override_colors/font_color = Color(0.48, 0.62, 0.68, 1)
+theme_override_colors/font_color = Color(0.68, 0.79, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.012, 0.022, 0.035, 0.95)
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
 text = "W / S / Mouse / Stick navigate     Enter / A select     Esc / B back"

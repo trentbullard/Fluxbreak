@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BluewakeProfile" format=3]
+
+[ext_resource type="Script" path="res://content/defs/bluewake_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+hue_degrees = 26.0
+intensity = 0.86
+size_scale = 0.82
+flame_length = 3.3
+heat_distortion = 0.0
+expansion_count = 0
+trail_length = 8.5

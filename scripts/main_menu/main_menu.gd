@@ -56,7 +56,6 @@ signal selection_changed
 @onready var _preview_pilot_name: Label = $PreviewCaption/Margin/Names/PilotName
 @onready var _navigation_hint: Label = $NavigationHint
 @onready var _hangar_viewport: SubViewport = $HangarBackground/HangarViewport
-@onready var _hangar_preview: Node3D = $HangarBackground/HangarViewport/HangarPreview
 @onready var _master_volume: HSlider = _buttons.get_node("SettingsControls/MasterVolume")
 @onready var _volume_value: Label = _buttons.get_node("SettingsControls/VolumeLabel")
 @onready var _fullscreen: CheckButton = _buttons.get_node("SettingsControls/Fullscreen")
@@ -111,10 +110,11 @@ func _ready() -> void:
 	_load_menu_settings()
 	_master_volume.value_changed.connect(_on_master_volume_changed)
 	_fullscreen.toggled.connect(_on_fullscreen_toggled)
-	_motion.toggled.connect(_on_motion_toggled)
+	_motion.toggled.connect(_save_menu_settings.unbind(1))
 	_camera_settings_button.pressed.connect(open_camera_settings)
 	_camera_settings_panel.closed.connect(_on_camera_settings_closed)
 	visibility_changed.connect(_on_visibility_changed)
+	_hangar_viewport.size_changed.connect(_refresh_hangar)
 	_on_visibility_changed()
 	btn_practice.pressed.connect(_on_practice_pressed)
 	btn_merc_practice.pressed.connect(_on_merc_practice_pressed)
@@ -132,7 +132,6 @@ func _ready() -> void:
 	_refresh_pilot_picker()
 	_apply_current_pilot_selection(false)
 	_menu_initialized = true
-	_refresh_loadout_view(true)
 	show_page(&"home")
 	if visible and _has_connected_controller():
 		call_deferred("_focus_default_control")
@@ -161,11 +160,13 @@ func _fade_in_music() -> void:
 	_music_tween = create_tween()
 	_music_tween.tween_property(music, "volume_db", 0.0, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+func _refresh_hangar() -> void:
+	# Bay 07 is static. Keep the last frame until the menu reopens or changes size.
+	_hangar_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+
 func _on_visibility_changed() -> void:
-	if is_instance_valid(_hangar_preview):
-		_hangar_preview.call("set_active", visible)
-	if is_instance_valid(_hangar_viewport):
-		_hangar_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
+	# SubViewportContainer restores UPDATE_ALWAYS as its visibility propagates.
+	_refresh_hangar.call_deferred()
 	if visible:
 		_start_music()
 		if _has_connected_controller():
@@ -367,7 +368,7 @@ func show_page(page: StringName) -> void:
 	_queue_responsive_layout()
 	call_deferred("_focus_default_control")
 
-func _refresh_loadout_view(immediate: bool = false) -> void:
+func _refresh_loadout_view() -> void:
 	if not _menu_initialized:
 		return
 	var pilot: PilotDef = GameFlow.selected_pilot
@@ -388,7 +389,6 @@ func _refresh_loadout_view(immediate: bool = false) -> void:
 		details += "\n\nBASE HULL  %d    SHIELD  %d    SPEED  %d" % [int(ship.max_hull), int(ship.max_shield), int(ship.max_speed_forward)]
 	_hangar_details.text = details
 	_continue_button.disabled = btn_practice.disabled
-	_hangar_preview.call("set_selection", pilot, ship, immediate)
 
 func _queue_responsive_layout() -> void:
 	# Container minimums settle after rows are shown or hidden, including the
@@ -482,7 +482,6 @@ func _load_menu_settings() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	var animate: bool = bool(config.get_value("display", "hangar_motion", true))
 	_motion.set_pressed_no_signal(animate)
-	_hangar_preview.call("set_motion_enabled", animate)
 
 func _save_menu_settings() -> void:
 	var config: ConfigFile = ConfigFile.new()
@@ -499,10 +498,6 @@ func _on_master_volume_changed(value: float) -> void:
 func _on_fullscreen_toggled(enabled: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
-	_save_menu_settings()
-
-func _on_motion_toggled(enabled: bool) -> void:
-	_hangar_preview.call("set_motion_enabled", enabled)
 	_save_menu_settings()
 
 func _start_music() -> void:

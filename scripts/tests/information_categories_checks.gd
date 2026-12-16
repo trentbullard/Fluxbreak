@@ -538,6 +538,8 @@ func _check_entry_details(button: Button, category: StringName, definition: Reso
 			var ship: ShipDef = definition as ShipDef
 			_expect(stats.get("Hull", "") == String.num(ship.max_hull, 2) and stats.get("Shield", "") == String.num(ship.max_shield, 2), "Ship durability is read from the current ship definition")
 			_expect(stats.get("Forward speed", "") == String.num(ship.max_speed_forward, 2) + " m/s", "Ship details show actual base forward speed")
+			_expect(stats.get("Strafe speed", "") == String.num(ship.max_speed_lateral, 2) + " m/s", "Ship details show actual strafe speed")
+			_expect(stats.get("Strafe acceleration", "") == String.num(ship.accel_lateral, 2) + " m/s²", "Ship details show actual strafe acceleration")
 		else:
 			var weapon: WeaponDef = definition as WeaponDef
 			if weapon is DroneBayWeaponDef:

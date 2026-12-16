@@ -9,7 +9,8 @@
 [ext_resource type="Script" uid="uid://c62ptiux8ivvl" path="res://content/defs/ship_visual_def.gd" id="6_hwqxc"]
 [ext_resource type="Script" uid="uid://bmnwycqihygiu" path="res://content/defs/unlock_requirement.gd" id="7_jsuhw"]
 [ext_resource type="Script" uid="uid://kmmrm5to02a2" path="res://content/defs/ship_thruster_def.gd" id="7_n1kv6"]
-[ext_resource type="PackedScene" uid="uid://clkp4ep4h1grp" path="res://assets/meshes/heavy_bruiser_mk1.glb" id="7_oetnl"]
+[ext_resource type="Script" uid="uid://3girbfjxd34y" path="res://content/defs/bluewake_profile.gd" id="8_bluewake"]
+[ext_resource type="PackedScene" uid="uid://ddkpn0cnyv3hg" path="res://scenes/ship/heavy_bruiser_mk1.tscn" id="7_oetnl"]
 [ext_resource type="Script" uid="uid://d0g8qkgplpfwq" path="res://content/defs/ship_shield_def.gd" id="9_2symp"]
 [ext_resource type="Material" uid="uid://dye8ie53a0ych" path="res://content/materials/shield.tres" id="9_di4rg"]
 [ext_resource type="Resource" uid="uid://bskk7qmspf063" path="res://content/data/weapons/laser_bolt_mk1.tres" id="9_qo7wl"]
@@ -97,6 +98,31 @@ particles_scene = ExtResource("11_n7a5e")
 emission_color = Color(0, 1, 1, 1)
 metadata/_custom_type_script = "uid://kmmrm5to02a2"
 
+[sub_resource type="Resource" id="ThrusterLowerL"]
+script = ExtResource("7_n1kv6")
+thruster_name = &"ThrusterLowerL"
+marker_path = NodePath("Thrusters/ThrusterLowerL")
+particles_scene = ExtResource("11_n7a5e")
+emission_color = Color(0, 1, 1, 1)
+
+[sub_resource type="Resource" id="ThrusterLowerR"]
+script = ExtResource("7_n1kv6")
+thruster_name = &"ThrusterLowerR"
+marker_path = NodePath("Thrusters/ThrusterLowerR")
+particles_scene = ExtResource("11_n7a5e")
+emission_color = Color(0, 1, 1, 1)
+
+[sub_resource type="Resource" id="Bluewake"]
+script = ExtResource("8_bluewake")
+size_scale = 0.86
+nozzle_aspect = 3.35
+flame_length = 5.4
+expansion_count = 2
+expansion_rotation_degrees = 90.0
+expansion_length = 1.5
+trail_length = 12.0
+trail_intensity = 0.75
+
 [sub_resource type="Resource" id="Resource_4tb3i"]
 script = ExtResource("6_hwqxc")
 layout_scene = ExtResource("6_4tb3i")
@@ -104,7 +130,8 @@ model_scene = ExtResource("7_oetnl")
 mount_layout_policy = ExtResource("12_h7u8o")
 shield = SubResource("Resource_di4rg")
 camera_fov = 75.0
-thrusters = Array[ExtResource("7_n1kv6")]([SubResource("Resource_xxy5q"), SubResource("Resource_r4vr2")])
+bluewake_profile = SubResource("Bluewake")
+thrusters = Array[ExtResource("7_n1kv6")]([SubResource("Resource_xxy5q"), SubResource("Resource_r4vr2"), SubResource("ThrusterLowerL"), SubResource("ThrusterLowerR")])
 metadata/_custom_type_script = "uid://c62ptiux8ivvl"
 
 [resource]
@@ -121,8 +148,10 @@ shield_regen = 3.0
 base_evasion = 0.06
 max_speed_forward = 320.0
 max_speed_reverse = 55.0
+max_speed_lateral = 65.0
 drag = 0.012
 accel_forward = 85.0
 accel_reverse = 55.0
+accel_lateral = 35.0
 boost_mult = 1.35
 pickup_range = 45.0

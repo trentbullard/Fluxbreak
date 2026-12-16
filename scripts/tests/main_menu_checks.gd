@@ -48,7 +48,7 @@ func _run_checks() -> void:
 	await _check_navigation_and_focus()
 	_check_selection_cascade()
 	await _check_remembered_selection()
-	await _check_preview_safety_and_latest_selection()
+	await _check_static_hangar()
 	await _check_settings_and_upgrades()
 	_check_launch_signals_and_factions()
 	await _check_responsive_controls()
@@ -224,34 +224,73 @@ func _check_remembered_selection() -> void:
 	_check(_picker("WeaponContainer/Row/WeaponPicker").get_selected() == 1, "Reopened selectors reflect the remembered weapon")
 	_check(_menu.call("get_practice_faction_id") == &"greys", "Reopening the menu retains the selected faction")
 
-func _check_preview_safety_and_latest_selection() -> void:
+func _check_static_hangar() -> void:
 	_menu.call("show_page", &"hangar")
 	var preview: Node = _menu.get_node(PREVIEW_PATH)
-	_check(preview != null and preview.has_method("set_selection"), "Hangar owns its passive preview")
+	var viewport: SubViewport = preview.get_viewport() as SubViewport
+	var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
+	var lift: MeshInstance3D = preview.get_node("Bay07/ShipLift") as MeshInstance3D
+	var orbit: MeshInstance3D = preview.get_node("Bay07/Orbit") as MeshInstance3D
+	var pilot: MeshInstance3D = preview.get_node("Trey") as MeshInstance3D
+	var ship: MeshInstance3D = preview.get_node("HeavyBruiser") as MeshInstance3D
+	var skids: MeshInstance3D = ship.get_node("Skids") as MeshInstance3D
+	var bruiser: ShipDef = load("res://content/data/ships/heavy_bruiser.tres") as ShipDef
+	var flight: MeshInstance3D = bruiser.visuals.model_scene.instantiate() as MeshInstance3D
+	_check(flight.mesh == ship.mesh and not flight.has_node("Skids"), "Parked and flight Bruisers share the same hull, with skids only in the hangar")
+	flight.free()
 	_assert_passive_tree(preview)
+	_check(viewport.own_world_3d and viewport.get_camera_3d() == camera, "Bay 07 uses its own menu camera and world")
+	_check(camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.keep_aspect == Camera3D.KEEP_WIDTH, "Bay 07 preserves horizontal framing as the window changes shape")
+	_check(Vector2(ship.position.x, ship.position.z).is_equal_approx(Vector2(lift.position.x, lift.position.z)), "The ship is centered on the lift's rotation axis")
+	_check(camera.is_position_in_frustum(lift.global_position) and camera.is_position_in_frustum(orbit.to_global(orbit.get_aabb().get_center())), "Camera includes the lift and orbital backdrop")
+	_check(lift.mesh != null and orbit.mesh != null and not preview.has_node("Bays"), "The imported set replaces the grid")
+	_check(pilot.mesh != null and ship.mesh != null and pilot.is_visible_in_tree() and ship.is_visible_in_tree(), "The static portrait includes a pilot and a parked ship")
+	_check(camera.is_position_in_frustum(pilot.to_global(Vector3.UP * pilot.get_aabb().end.y)) and camera.is_position_in_frustum(ship.global_position), "The pilot's head and ship origin are in frame")
+	var gallery: MeshInstance3D = preview.get_node("Bay07/FlightDeck") as MeshInstance3D
+	var floor_y: float = (gallery.global_transform * gallery.get_aabb()).end.y
+	# Blender's lift origin is below the flat pan; its raised trim extends above it.
+	var pan_y: float = lift.to_global(Vector3.UP * 0.0265).y
+	_check(absf((pilot.global_transform * pilot.get_aabb()).position.y - floor_y) < 0.001, "Trey stands on the gallery floor")
+	_check(absf((skids.global_transform * skids.get_aabb()).position.y - pan_y) < 0.001, "Bruiser skids sit on the lift's raised deck")
+	var pose: Transform3D = camera.global_transform
 	var mesh_count: int = preview.find_children("*", "MeshInstance3D", true, false).size()
-	_check(mesh_count > 0 and BASE_SHIP.visuals != null and BASE_SHIP.visuals.model_scene != null, "Hangar can display the real starter ship model without a live Ship actor")
-	preview.call("set_motion_enabled", true)
-	preview.call("set_selection", _pilot_a, _ship_a, true)
-	preview.call("set_selection", _pilot_a, _ship_b)
-	preview.call("set_selection", _pilot_b, _ship_c)
-	preview.call("set_selection", _pilot_a, _ship_a)
-	for frame: int in range(240):
-		if not bool(preview.call("is_transitioning")):
-			break
-		await get_tree().process_frame
-	_check(preview.call("get_selected_bay_id") == &"menu_fixture_alpha:menu_fixture_fighter", "Rapid selection changes settle at the latest selected bay")
-	_check(not bool(preview.call("is_transitioning")), "Interrupted preview pans finish instead of keeping stale tweens")
-	preview.call("set_selection", _pilot_a, _ship_b)
-	preview.call("set_motion_enabled", false)
-	_check(preview.call("get_selected_bay_id") == &"menu_fixture_alpha:menu_fixture_bruiser" and not bool(preview.call("is_transitioning")), "Reduced motion immediately settles on the latest selected hull")
-	var empty_ship: ShipDef = ShipDef.new()
-	empty_ship.id = &"menu_fixture_empty"
-	preview.call("set_selection", _pilot_a, empty_ship, true)
-	_check(preview.call("get_selected_bay_id") == &"menu_fixture_alpha:menu_fixture_empty", "A hull without visual data gets a safe display cradle")
+	var ships: OptionButton = _picker("ShipContainer/Row/ShipPicker")
+	_select_picker(ships, 1)
+	_select_picker(ships, 0)
+	_select_picker(ships, 1)
+	await _wait_frames(3)
+	var caption: Label = _menu.get_node("PreviewCaption/Margin/Names/ShipName") as Label
+	_check(GameFlow.get_selected_ship() == _ship_b and caption.text == _ship_b.get_display_name_or_default().to_upper(), "Rapid selection updates the loadout and caption independently of the set")
+	_check(camera.global_transform.is_equal_approx(pose) and viewport.get_camera_3d() == camera, "Loadout changes leave the cinematic shot fixed")
+	_check(preview.find_children("*", "MeshInstance3D", true, false).size() == mesh_count and preview.get_node("Trey") == pilot and preview.get_node("HeavyBruiser") == ship, "Changing loadout leaves the staged models in place without spawning more bays")
+	_select_picker(ships, 0)
 	_assert_passive_tree(preview)
-	preview.call("set_selection", _pilot_a, _ship_a, true)
 	_check(not GameFlow._run_active, "Preview navigation cannot start combat")
+
+func _projected_bounds(camera: Camera3D, model: MeshInstance3D) -> Rect2:
+	# A rotated bounding box overestimates the tapered nose and wingtips.
+	var pose: Transform3D = model.global_transform
+	var bounds: Rect2 = Rect2(camera.unproject_position(pose.origin), Vector2.ZERO)
+	for surface: int in range(model.mesh.get_surface_count()):
+		var vertices: PackedVector3Array = model.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for vertex: Vector3 in vertices:
+			bounds = bounds.expand(camera.unproject_position(pose * vertex))
+	for child: Node in model.get_children():
+		if child is MeshInstance3D:
+			bounds = bounds.merge(_projected_bounds(camera, child as MeshInstance3D))
+	return bounds
+
+func _check_hangar_framing() -> void:
+	var preview: Node = _menu.get_node(PREVIEW_PATH)
+	var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
+	var hull: Rect2 = _projected_bounds(camera, preview.get_node("HeavyBruiser") as MeshInstance3D)
+	var pilot: Rect2 = _projected_bounds(camera, preview.get_node("Trey") as MeshInstance3D)
+	var controls: Rect2 = (_menu.get_node("CenterContainer") as Control).get_global_rect()
+	var caption: Rect2 = (_menu.get_node("PreviewCaption") as Control).get_global_rect()
+	var screen: Rect2 = camera.get_viewport().get_visible_rect()
+	_check(screen.encloses(hull) and hull.position.x > controls.end.x and hull.end.y < caption.position.y, "Both wingtips and skids clear the menu at %s" % screen.size)
+	_check(hull.size.x > pilot.size.x * 2.0 and pilot.position.y > hull.end.y, "The hull stays prominent and clear of Trey at %s" % screen.size)
+	_check(pilot.end.x < screen.end.x and pilot.position.x > caption.end.x, "Trey stays to the right of the loadout caption at %s" % screen.size)
 
 func _check_settings_and_upgrades() -> void:
 	_menu.call("show_page", &"home")
@@ -269,9 +308,10 @@ func _check_settings_and_upgrades() -> void:
 	motion.button_pressed = false
 	motion.toggled.emit(false)
 	_menu.call("show_page", &"hangar")
-	var preview: Node = _menu.get_node(PREVIEW_PATH)
+	var camera: Camera3D = _menu.get_node(PREVIEW_PATH).get_node("Camera3D") as Camera3D
+	var pose: Transform3D = camera.global_transform
 	_select_picker(_picker("ShipContainer/Row/ShipPicker"), 1)
-	_check(not bool(preview.call("is_transitioning")), "Disabling hangar animation applies to subsequent hull selections")
+	_check(camera.global_transform.is_equal_approx(pose), "Hull selection respects reduced motion")
 	_select_picker(_picker("ShipContainer/Row/ShipPicker"), 0)
 	await _dispose_menu()
 	_menu = _create_menu(_roster)
@@ -282,9 +322,9 @@ func _check_settings_and_upgrades() -> void:
 	_check(is_equal_approx(AudioServer.get_bus_volume_linear(0), test_volume / 100.0), "Reopened menus apply the saved volume to the audio bus")
 	_check(not motion.button_pressed, "Reduced motion preference survives menu recreation")
 	_menu.call("show_page", &"hangar")
-	preview = _menu.get_node(PREVIEW_PATH)
+	camera = _menu.get_node(PREVIEW_PATH).get_node("Camera3D") as Camera3D
 	_select_picker(_picker("ShipContainer/Row/ShipPicker"), 1)
-	_check(not bool(preview.call("is_transitioning")), "Reopened menus apply saved reduced motion to new hull selections")
+	_check(camera.global_transform.is_equal_approx(pose), "Reopened menus retain the stationary shot")
 	_select_picker(_picker("ShipContainer/Row/ShipPicker"), 0)
 	volume.value = original_volume
 	motion.button_pressed = original_motion
@@ -339,6 +379,8 @@ func _check_responsive_controls() -> void:
 		for page: StringName in [&"home", &"play", &"hangar", &"settings"]:
 			_menu.call("show_page", page)
 			await _wait_frames(3)
+			if page == &"hangar":
+				_check_hangar_framing()
 			var viewport_rect: Rect2 = get_viewport().get_visible_rect()
 			for node: Node in _menu.find_children("*", "Control", true, false):
 				var control: Control = node as Control

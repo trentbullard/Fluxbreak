@@ -2,6 +2,10 @@
 extends RigidBody3D
 class_name Ship
 
+const JetStream = preload("res://scripts/vfx/jet_stream.gd")
+const Bluewake = preload("res://scripts/vfx/bluewake.gd")
+const RcsVisualController = preload("res://scripts/vfx/rcs_visual_controller.gd")
+
 @export var loadout: ShipLoadoutDef
 @export var ship_override: ShipDef
 @export var pilot_override: PilotDef
@@ -17,9 +21,13 @@ class_name Ship
 
 @export var max_speed_forward: float = 400.0 # hard cap on forward speed
 @export var max_speed_reverse: float = 60.0  # hard cap on reverse speed
+## Powered speed limit along ship-local X (m/s).
+@export var max_speed_lateral: float = 100.0
 @export var drag: float = 0.01         # higher is faster slowdown
 @export var accel_forward: float = 100.0     # the amount of acceleration being applied by thrust
 @export var accel_reverse: float = 60.0      # see above
+## Strafe acceleration at full stick or key press (m/s²).
+@export var accel_lateral: float = 65.0
 @export var boost_mult: float = 1.5          # multiplies accel
 @export_enum("Combine", "Replace") var rigidbody_linear_damp_mode: int = RigidBody3D.DAMP_MODE_REPLACE
 @export var rigidbody_linear_damp: float = 0.0
@@ -113,6 +121,7 @@ var hull: float = 100.0
 var shield: float = 100.0
 var _target_ang_rate: Vector3 = Vector3.ZERO   # desired ω from input (rad/s)
 var _throttle_input: float = 0.0
+var _strafe_input: float = 0.0
 var _thrusting: bool = false
 var _reversing: bool = false
 var _boosting: bool = false
@@ -142,6 +151,11 @@ var _runtime_anchors_root: Node3D
 var _runtime_thruster_nodes: Array[Node3D] = []
 var _runtime_thruster_materials: Array[BaseMaterial3D] = []
 var _runtime_thruster_particles: Array[GPUParticles3D] = []
+var _runtime_jets: Array[JetStream] = []
+var _runtime_bell: StandardMaterial3D
+var _rcs: RcsVisualController
+var _rcs_linear: Vector3 = Vector3.ZERO
+var _rcs_angular: Vector3 = Vector3.ZERO
 var _active_ship_id: StringName = &""
 var _tether_source_ref: WeakRef = null
 var _tether_source_id: int = 0
@@ -346,9 +360,11 @@ func _apply_ship_def(def: ShipDef) -> void:
 
 	max_speed_forward = def.max_speed_forward
 	max_speed_reverse = def.max_speed_reverse
+	max_speed_lateral = def.max_speed_lateral
 	drag = def.drag
 	accel_forward = def.accel_forward
 	accel_reverse = def.accel_reverse
+	accel_lateral = def.accel_lateral
 	boost_mult = def.boost_mult
 	rigidbody_linear_damp_mode = def.rigidbody_linear_damp_mode
 	rigidbody_linear_damp = def.rigidbody_linear_damp
@@ -409,6 +425,10 @@ func get_nanobots() -> int:
 	return _nanobots
 
 func reset_for_stage_transition() -> void:
+	_strafe_input = 0.0
+	_reset_rcs()
+	for jet: JetStream in _runtime_jets:
+		jet.reset_wake()
 	clear_tether_slow(null, false)
 	_tether_immunity_sec = 0.0
 	_damage_over_time_feedback_remaining = 0.0
@@ -450,6 +470,11 @@ func _physics_process(delta: float) -> void:
 		_try_use_hull_repair()
 
 	_update_translation()
+	if _rcs != null:
+		if _dead or freeze or sleeping or not is_visible_in_tree():
+			_reset_rcs()
+		else:
+			_rcs.advance(delta, _rcs_linear, _rcs_angular)
 	
 	var target_emission: float = 0.0
 	if _thrusting:
@@ -472,6 +497,15 @@ func _physics_process(delta: float) -> void:
 			particles.emitting = main_emit
 			particles.amount_ratio = ratio
 
+	if not _runtime_jets.is_empty():
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera != null:
+			# Thrust, not speed: cutting the engines at speed leaves a fading wake.
+			var throttle: float = maxf(_throttle_input, 0.0) * (1.0 if _boosting else 0.54)
+			for jet: JetStream in _runtime_jets:
+				jet.advance(delta, throttle, camera)
+			_runtime_bell.emission_energy_multiplier = _runtime_jets[0].bell_energy()
+
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var dt: float = state.step
 	
@@ -491,13 +525,15 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		ang_accel_local = (next_local - w_local) / dt
 
 	var lv_local: Vector3 = basis_inv * state.linear_velocity
-	var lateral_drag_scale: float = thrust_drag_scale if absf(_throttle_input) > 0.001 else coast_drag_scale
-	var vertical_drag_scale: float = lateral_drag_scale
+	var strafing: bool = not is_zero_approx(_strafe_input) and accel_lateral > 0.0 and max_speed_lateral > 0.0
+	var vertical_drag_scale: float = thrust_drag_scale if absf(_throttle_input) > 0.001 else coast_drag_scale
+	var lateral_drag_scale: float = thrust_drag_scale if strafing else vertical_drag_scale
 	var forward_drag_scale: float = forward_drag_scale_throttle if absf(_throttle_input) > 0.001 else forward_drag_scale_coast
 	var base_drag_coeff: float = max(eff_drag, 0.0)
 	lv_local.x = _apply_axis_quadratic_drag(lv_local.x, base_drag_coeff * max(lateral_drag_scale, 0.0), dt)
 	lv_local.y = _apply_axis_quadratic_drag(lv_local.y, base_drag_coeff * max(vertical_drag_scale, 0.0), dt)
 	lv_local.z = _apply_axis_quadratic_drag(lv_local.z, base_drag_coeff * max(forward_drag_scale, 0.0), dt)
+	var before_control: Vector3 = lv_local
 
 	var assist_scale: float = _get_assist_scale()
 	var desired_forward: float = 0.0
@@ -524,6 +560,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		forward_rate *= max(counter_thrust_brake_mult, 0.0)
 
 	forward_speed = move_toward(forward_speed, desired_forward, forward_rate * dt)
+	# Measure only the controller's increment, before any hard speed clamp.
+	var delta_z: float = -forward_speed - before_control.z
 	forward_speed = clamp(forward_speed, -reverse_cap, g_limited_forward_cap)
 	lv_local.z = -forward_speed
 
@@ -536,10 +574,51 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	var lateral_rate: float = max(lateral_brake_accel * assist_scale + turn_bonus, 0.0)
 	var vertical_rate: float = max(vertical_brake_accel * assist_scale + turn_bonus, 0.0)
-	lv_local.x = move_toward(lv_local.x, 0.0, lateral_rate * dt)
+	if strafing:
+		# Limit powered acceleration, not momentum inherited from turns or impacts.
+		# Keep the full rate for RCS normalization even at partial stick deflection.
+		lateral_rate = accel_lateral * movement_scale
+		var direction: float = signf(_strafe_input)
+		var headroom: float = maxf(max_speed_lateral * movement_scale - direction * lv_local.x, 0.0)
+		lv_local.x += direction * minf(headroom, absf(_strafe_input) * lateral_rate * dt)
+	else:
+		lv_local.x = move_toward(lv_local.x, 0.0, lateral_rate * dt)
 	lv_local.y = move_toward(lv_local.y, 0.0, vertical_rate * dt)
 
 	state.linear_velocity = transform.basis * lv_local
+
+	# The main engine owns forward drive. A lower cap during reverse input
+	# can also reduce reverse speed; that constraint isn't a maneuvering jet.
+	if not _dead and not freeze:
+		if _throttle_input > 0.0 or (_throttle_input < 0.0 and delta_z < 0.0):
+			delta_z = 0.0
+		_rcs_linear = Vector3(
+			_normalized_effort(lv_local.x - before_control.x, lateral_rate * dt),
+			_normalized_effort(lv_local.y - before_control.y, vertical_rate * dt),
+			_normalized_effort(delta_z, forward_rate * dt)
+		)
+		_rcs_angular = Vector3(
+			_normalized_effort(ang_accel_local.x, eff_angular_accel.x),
+			_normalized_effort(ang_accel_local.y, eff_angular_accel.y),
+			_normalized_effort(ang_accel_local.z, eff_angular_accel.z)
+		)
+
+static func _normalized_effort(applied: float, available: float) -> float:
+	return clampf(applied / available, -1.0, 1.0) if available > 0.000001 else 0.0
+
+## Last integrated local maneuvering effort, excluding passive drag and forward drive.
+func get_rcs_linear_effort() -> Vector3:
+	return _rcs_linear
+
+## Local pitch, yaw and roll effort, not the current spin or requested rate.
+func get_rcs_angular_effort() -> Vector3:
+	return _rcs_angular
+
+func _reset_rcs() -> void:
+	_rcs_linear = Vector3.ZERO
+	_rcs_angular = Vector3.ZERO
+	if _rcs != null:
+		_rcs.reset()
 
 func set_target_angular_rates(rad_per_sec: Vector3) -> void:
 	_target_ang_rate = Vector3(
@@ -844,6 +923,7 @@ func _flash_shield() -> void:
 	t.tween_property(_shield_mat, "emission_energy_multiplier", 1, 0.25)
 
 func _update_translation() -> void:
+	_strafe_input = Input.get_axis(&"strafe_left", &"strafe_right") if not _dead else 0.0
 	_thrusting = Input.is_action_pressed("thrust")
 	_reversing = Input.is_action_pressed("reverse")
 	_boosting = Input.is_action_pressed("boost")
@@ -996,11 +1076,16 @@ func _apply_ship_visuals(visuals: ShipVisualDef) -> void:
 	_build_runtime_model(visuals)
 	_build_runtime_anchor_markers(visuals)
 	_build_runtime_thrusters(visuals)
+	var rack: Node3D = _resolve_layout_socket(^"RCS")
+	if rack != null:
+		_rcs = RcsVisualController.new(rack)
 	var shield_def: ShipShieldDef = visuals.shield if visuals != null else null
 	_build_runtime_shield_mesh(shield_def)
 	_configure_hardpoint_anchors(visuals)
 
 func _clear_runtime_visual_nodes() -> void:
+	_reset_rcs()
+	_rcs = null
 	if shield_mesh != null:
 		shield_mesh.queue_free()
 	shield_mesh = null
@@ -1013,6 +1098,8 @@ func _clear_runtime_visual_nodes() -> void:
 		if particles != null:
 			particles.queue_free()
 	_runtime_thruster_particles.clear()
+	_runtime_jets.clear()
+	_runtime_bell = null
 
 	for node in _runtime_thruster_nodes:
 		if node != null:
@@ -1156,6 +1243,10 @@ func _build_runtime_thrusters(visuals: ShipVisualDef) -> void:
 
 			_runtime_thruster_nodes.append(mesh_instance)
 
+		if visuals.bluewake_profile != null:
+			_mount_bluewake(particles_parent, thruster_def, visuals.bluewake_profile)
+			continue
+
 		var particles_scene: PackedScene = thruster_def.particles_scene
 		if particles_scene == null:
 			continue
@@ -1168,6 +1259,31 @@ func _build_runtime_thrusters(visuals: ShipVisualDef) -> void:
 		particles.emitting = false
 		_apply_thruster_particles_visuals(particles, thruster_def)
 		_runtime_thruster_particles.append(particles)
+
+func _mount_bluewake(socket: Node3D, definition: ShipThrusterDef, profile: BluewakeProfile) -> void:
+	if _runtime_bell == null:
+		_runtime_bell = Bluewake.make_bell(profile)
+		Bluewake.set_bells(_runtime_model_root as MeshInstance3D, _runtime_bell)
+	var jet: JetStream = JetStream.new()
+	jet.name = &"JetStream"
+	socket.add_child(jet)
+	# Existing particle markers mix +Y and +Z aft. Keep their positions, but
+	# use the hull's aft axis unless this nozzle explicitly opts into local +Z.
+	var frame: Node3D = socket if definition.use_marker_basis else _runtime_layout_root
+	jet.global_basis = frame.global_basis.orthonormalized()
+	var x: float = _runtime_layout_root.to_local(socket.global_position).x
+	var outboard: Vector3 = Vector3.UP
+	match definition.thruster_name:
+		&"ThrusterL":
+			outboard = Vector3.LEFT
+		&"ThrusterR":
+			outboard = Vector3.RIGHT
+		_:
+			if not is_zero_approx(x):
+				outboard = Vector3.RIGHT * signf(x)
+	jet.setup_bluewake(profile, outboard, definition.scale_multiplier)
+	_runtime_jets.append(jet)
+	_runtime_thruster_nodes.append(jet)
 
 func _resolve_thruster_socket(visuals: ShipVisualDef, thruster_def: ShipThrusterDef, thruster_name: String) -> Node3D:
 	var by_path: Node3D = _resolve_layout_socket_with_root(visuals.thrusters_root_path, thruster_def.marker_path)
@@ -1332,6 +1448,7 @@ func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	_reset_rcs()
 	clear_tether_slow(null, false)
 	_switch_alarm(null)
 	if shield_low_alarm_audio != null and shield_low_alarm_audio.playing:

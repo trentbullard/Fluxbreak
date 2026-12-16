@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/rcs_preview.gd" id="1_stage"]
+[ext_resource type="Texture2D" uid="uid://smu5ije51mq7" path="res://assets/spheremaps/rich_blue_nebulae_1.png" id="2_stars"]
+[ext_resource type="FontFile" uid="uid://dtkmmkanjxyxd" path="res://assets/fonts/Orbitron/Orbitron-Regular.ttf" id="3_display"]
+
+[sub_resource type="PanoramaSkyMaterial" id="Stars"]
+panorama = ExtResource("2_stars")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Stars")
+
+[sub_resource type="Environment" id="Space"]
+background_mode = 2
+background_energy_multiplier = 0.96
+sky = SubResource("Sky")
+sky_rotation = Vector3(-0.62, -1.48, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.51, 0.67, 0.89, 1)
+ambient_light_energy = 1.5
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_white = 4.5
+glow_enabled = true
+glow_intensity = 0.78
+glow_strength = 0.68
+glow_blend_mode = 0
+glow_hdr_threshold = 0.95
+
+[node name="RCSPreview" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="Orbit" type="WorldEnvironment" parent="."]
+environment = SubResource("Space")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -30, 0)
+light_color = Color(1, 0.92, 0.86, 1)
+light_energy = 2.5
+shadow_enabled = true
+directional_shadow_max_distance = 100.0
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(19, 142, 0)
+light_color = Color(0.39, 0.77, 1, 1)
+light_energy = 1.7
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 32.0
+
+[node name="Fill" type="OmniLight3D" parent="Camera"]
+position = Vector3(0, 5, -4)
+light_color = Color(0.64, 0.8, 1, 1)
+light_energy = 1.4
+omni_range = 100.0
+omni_attenuation = 0.5
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Readout" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("3_display")

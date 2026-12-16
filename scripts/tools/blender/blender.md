@@ -1,6 +1,6 @@
 # Blender MCP
 
-Use Blender MCP only when the user explicitly requests it. Codex launches the
+Use Blender MCP as needed for Blender work. Codex launches the
 upstream [MCP for Blender](https://pypi.org/project/mcp-for-blender/) server over
 stdio. The server talks to the Blender add-on on `127.0.0.1:9876`. That port
 speaks the add-on's socket protocol, not HTTP.
@@ -27,7 +27,7 @@ interpreter. `codex mcp get blender` should show stdio and disabled by default.
 
 1. In Blender's 3D Viewport, open the sidebar with **N** and choose **MCP for
    Blender → Connect to MCP server**. Confirm the panel shows localhost:9876.
-2. Enable `blender` for the requested session only. For the CLI, launch
+2. Enable `blender` for the working session. For the CLI, launch
    `codex -c mcp_servers.blender.enabled=true`. If tools aren't available in
    the current chat, use a temporary stdio MCP client with the configured
    command, arguments, and environment rather than enabling Blender globally.

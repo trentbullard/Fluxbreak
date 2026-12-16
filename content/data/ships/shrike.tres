@@ -4,11 +4,13 @@
 [ext_resource type="Script" uid="uid://c62ptiux8ivvl" path="res://content/defs/ship_visual_def.gd" id="2_visuals"]
 [ext_resource type="PackedScene" uid="uid://diyl4utsisjkv" path="res://scenes/ship/shrike_mk1_layout.tscn" id="3_layout"]
 [ext_resource type="PackedScene" uid="uid://bfgv7wnfqldss" path="res://scenes/ship/shrike_mk1.tscn" id="4_model"]
+[ext_resource type="Script" uid="uid://bo1jfl7iboct4" path="res://content/defs/ship_starter_weapon_option_def.gd" id="4_p3ce5"]
 [ext_resource type="Resource" uid="uid://dcssl41w3hvhr" path="res://content/data/weapons/mount_layouts/player_policy.tres" id="5_policy"]
 [ext_resource type="Script" uid="uid://d0g8qkgplpfwq" path="res://content/defs/ship_shield_def.gd" id="6_shield"]
 [ext_resource type="SphereMesh" uid="uid://dnsbqag21mm1l" path="res://assets/meshes/shield.tres" id="7_shield_mesh"]
 [ext_resource type="Material" uid="uid://dye8ie53a0ych" path="res://content/materials/shield.tres" id="8_shield_material"]
 [ext_resource type="Script" uid="uid://kmmrm5to02a2" path="res://content/defs/ship_thruster_def.gd" id="9_thruster"]
+[ext_resource type="Script" uid="uid://3girbfjxd34y" path="res://content/defs/bluewake_profile.gd" id="10_bluewake"]
 [ext_resource type="PackedScene" uid="uid://bj012u42vcetv" path="res://scenes/ship/thruster_particles.tscn" id="10_particles"]
 [ext_resource type="Resource" uid="uid://bmjdosjus5db0" path="res://content/data/weapons/ship_loadouts/player_default_loadout.tres" id="11_loadout"]
 [ext_resource type="PackedScene" uid="uid://yo2mi8h7ihfj" path="res://scenes/explosion.tscn" id="12_explosion"]
@@ -42,6 +44,15 @@ emission_color = Color(0.22, 0.78, 1, 1)
 emission_energy = 1.4
 metadata/_custom_type_script = "uid://kmmrm5to02a2"
 
+[sub_resource type="Resource" id="Bluewake"]
+script = ExtResource("10_bluewake")
+size_scale = 0.41
+nozzle_aspect = 3.2
+flame_length = 4.1
+expansion_count = 2
+expansion_length = 1.05
+trail_length = 9.5
+
 [sub_resource type="Resource" id="Visuals"]
 script = ExtResource("2_visuals")
 layout_scene = ExtResource("3_layout")
@@ -49,6 +60,7 @@ model_scene = ExtResource("4_model")
 mount_layout_policy = ExtResource("5_policy")
 shield = SubResource("Shield")
 camera_fov = 75.0
+bluewake_profile = SubResource("Bluewake")
 thrusters = Array[ExtResource("9_thruster")]([SubResource("ThrusterL"), SubResource("ThrusterR")])
 metadata/_custom_type_script = "uid://c62ptiux8ivvl"
 
@@ -59,4 +71,6 @@ display_name = "Shrike"
 loadout = ExtResource("11_loadout")
 visuals = SubResource("Visuals")
 explosion_scene = ExtResource("12_explosion")
+max_speed_lateral = 135.0
+accel_lateral = 95.0
 metadata/_custom_type_script = "uid://bvxxmlbxopb4b"

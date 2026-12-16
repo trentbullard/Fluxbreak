@@ -41,8 +41,7 @@ If other files are needed, ask with justifications.
   `setx GODOT_EXE "C:\path\to\Godot_v4.5-stable_mono_win64_console.exe"`
 
 ## Blender Policy
-- Enable, connect to, or use Blender MCP only when the user explicitly requests it.
-- For authorized Blender work, read `scripts/tools/blender/blender.md` and inspect the scene through the upstream `blender` MCP server before making changes.
+- For Blender work, read `scripts/tools/blender/blender.md` and inspect the scene through the upstream `blender` MCP server before making changes. Connect as needed without separate approval.
 - Prefer making concrete Blender changes through MCP tools when possible.
 - When generating Blender Python, keep scripts modular, readable, and safe to rerun.
 
