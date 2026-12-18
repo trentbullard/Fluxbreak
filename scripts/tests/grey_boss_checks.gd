@@ -4,6 +4,7 @@ extends Node3D
 const SHIP_SCENE: PackedScene = preload("res://scenes/ship/ship.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const WITNESS: GreyBossDef = preload("res://content/data/enemies/grey_witness_mk1.tres")
+const WITNESS_PRACTICE: GreyBossDef = preload("res://content/data/enemies/grey_witness_practice.tres")
 var _ship: Ship
 var _spawner: Spawner
 var _bosses: Array[EnemyBoss] = []
@@ -14,7 +15,7 @@ func _suite_name() -> String:
 	return "GREY_BOSS_CHECKS"
 
 func _definitions() -> Array[GreyBossDef]:
-	return [WITNESS]
+	return [WITNESS, WITNESS_PRACTICE]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,7 +51,10 @@ func _run_checks() -> void:
 	_spawner.directed_mode = true
 	_spawner.min_distance_from_ship = 0.0
 	add_child(_spawner)
-	for definition: GreyBossDef in _definitions():
+	var definitions: Array[GreyBossDef] = _definitions()
+	_check_models(definitions[0], definitions[1])
+	await _clear()
+	for definition: GreyBossDef in definitions:
 		_check_definitions(definition)
 		await _check_patterns_and_phase(definition)
 		await _clear()
@@ -111,6 +115,49 @@ func _check_definitions(definition: GreyBossDef) -> void:
 	_expect(definition.tether_duration_sec <= 3.0 and definition.tether_movement_factor >= 0.65, "Tether remains finite and bounded")
 	_expect(definition.forecast_lead_fraction == 1.0 and definition.forecast_max_lead >= 1000.0, "Prediction reaches ordinary player cruise velocity")
 	_expect(definition.cadence_sec <= 1.0, "Heavy setup actions no longer dilute the damaging cadence")
+
+func _check_models(campaign_def: GreyBossDef, practice_def: GreyBossDef) -> void:
+	var mind: bool = campaign_def is GreyMindDef
+	var design: String = "Vivarium" if mind else "Imprint"
+	var clearance: float = 82.7310625517254 if mind else 73.1374521983265
+	var radius: float = 70.0 if mind else 48.0
+	var socket_path: NodePath = ^"MindWeapon" if mind else ^"RuptureWeapon"
+	var origin: Vector3 = Vector3(0, 0, -47) if mind else Vector3(0, 0, -31)
+	var bone_count: int = 38 if mind else 13
+	_expect(campaign_def.model_scene == practice_def.model_scene, "Campaign and Practice use " + design)
+	var campaign: EnemyBoss = _spawn(campaign_def)
+	var practice: EnemyBoss = _spawn(practice_def)
+	for boss: EnemyBoss in [campaign, practice]:
+		var sphere: SphereShape3D = (boss.get_node("CollisionShape3D") as CollisionShape3D).shape as SphereShape3D
+		_expect(is_equal_approx(boss.def.separation_radius, clearance) and is_equal_approx(sphere.radius, radius),
+			design + " keeps the original formation clearance and target radius")
+		var model: Node3D = boss.get_visual_model_root()
+		var weapon: BossWeaponSocket = model.get_node(socket_path) as BossWeaponSocket
+		_expect(boss._weapon_sockets.size() == 1 and boss._weapon_sockets[0] == weapon and weapon.weapon == boss.def.weapon,
+			design + " retains the original rupture weapon")
+		var player: AnimationPlayer = boss.get_visual_scene_root().get_node("Attention") as AnimationPlayer
+		var rig: Skeleton3D = model.get_node("Intent") as Skeleton3D
+		_expect(player.is_playing() and rig.get_bone_count() == bone_count, design + " animates on the live boss")
+		player.seek(0.0, true)
+		var poses: Array[Transform3D] = []
+		for bone: int in rig.get_bone_count():
+			poses.append(rig.get_bone_pose(bone))
+		player.advance(1.25)
+		for bone: int in poses.size():
+			_expect(not poses[bone].is_equal_approx(rig.get_bone_pose(bone)), design + " animates " + rig.get_bone_name(bone))
+		_expect(boss.to_local(weapon.global_position).is_equal_approx(origin)
+			and weapon.global_transform.is_equal_approx(boss.get_muzzle_socket().global_transform),
+			design + " moves independently of both fixed sockets")
+	var arriving: MeshInstance3D = campaign.get_visual_model_root().get_node("Intent/Body") as MeshInstance3D
+	var other: MeshInstance3D = practice.get_visual_model_root().get_node("Intent/Body") as MeshInstance3D
+	campaign.play_warp_in()
+	campaign._warp_tween.custom_step(campaign.warp_fade_duration_sec * 0.5)
+	_expect(arriving.transparency > 0.0 and arriving.get_instance_shader_parameter(&"warp_emission") > 1.0
+		and other.transparency == 0.0 and other.get_instance_shader_parameter(&"warp_emission") == 1.0,
+		"Only the arriving boss fades and brightens")
+	campaign._stop_warp_in()
+	_expect(arriving.transparency == 0.0 and arriving.get_instance_shader_parameter(&"warp_emission") == 1.0
+		and campaign.get_visual_model_root().scale == Vector3.ONE, "Interrupting warp restores " + design)
 
 func _check_patterns_and_phase(definition: GreyBossDef) -> void:
 	for speed: float in [300.0, 400.0]:

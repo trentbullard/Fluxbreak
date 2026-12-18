@@ -37,6 +37,7 @@ max_hull = 70.0
 max_shield = 25.0
 shield_regen = 2.0
 thrust = 50.0
+separation_radius = 35.443617
 weapon = SubResource("Resource_3b0jx")
 model_scene = ExtResource("1_1ocus")
 metadata/_custom_type_script = "uid://bx6wive40u6f"

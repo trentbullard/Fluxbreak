@@ -6,7 +6,8 @@ const SHIP_SCENE: PackedScene = preload("res://scenes/ship/ship.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const TARGET_SCENE: PackedScene = preload("res://scenes/targets/target_object.tscn")
 const ENEMY_DEF: EnemyDef = preload("res://content/data/enemies/machine_drone_mk1.tres")
-const TARGET_DEF: TargetDef = preload("res://content/data/targets/wreck_medium.tres")
+const WRECK_DEF: TargetDef = preload("res://content/data/targets/wreck_medium.tres")
+const ASTEROID_DEF: TargetDef = preload("res://content/data/targets/asteroid_small.tres")
 
 var _actors: Node3D = null
 var _ship: Ship = null
@@ -47,7 +48,8 @@ func _run_checks() -> void:
 	await _check_pause()
 	await _check_magnet_and_pickup()
 	await _check_terminal_races()
-	await _check_death_paths()
+	await _check_enemy_drop()
+	await _check_salvage_rotation_and_drops()
 	await _check_visual_fade()
 	_actors.queue_free()
 	_actors = null
@@ -188,7 +190,7 @@ func _check_terminal_races() -> void:
 	await _wait_frames(2)
 	_check(_ship.get_nanobots() == before, "Removal of the committed recipient grants no invalid or redirected award")
 
-func _check_death_paths() -> void:
+func _check_enemy_drop() -> void:
 	var enemy: Enemy = _spawner.spawn_one_with_def_at_position(Spawner.SpawnKind.ENEMY, ENEMY_DEF, Vector3(10000.0, 0.0, 0.0)) as Enemy
 	_check(enemy != null, "Real enemy spawn path is available")
 	if enemy != null:
@@ -208,23 +210,47 @@ func _check_death_paths() -> void:
 			enemy_drop.queue_free()
 		enemy.queue_free()
 	await _wait_frames(3)
-	var target: TargetObject = _spawner.spawn_one_with_def_at_position(Spawner.SpawnKind.TARGET, TARGET_DEF, Vector3(10000.0, 0.0, 0.0)) as TargetObject
-	_check(target != null, "Real stationary-target spawn path is available")
-	if target != null:
+
+func _check_salvage_rotation_and_drops() -> void:
+	var first: TargetObject = _spawner.spawn_one_with_def_at_position(Spawner.SpawnKind.TARGET, WRECK_DEF, Vector3(10000.0, 0.0, 0.0)) as TargetObject
+	_check(first != null, "Real stationary-target spawn path is available")
+	_check(_spawner.spawn_target_burst(ASTEROID_DEF, 2) == 2, "An asteroid burst starts its own cycle")
+	_spawner.target_scene = null
+	_check(_spawner.spawn_target_burst(WRECK_DEF, 1) == 0, "A missing actor scene rejects the wreck spawn")
+	_spawner.target_scene = TARGET_SCENE
+	_check(_spawner.spawn_target_burst(WRECK_DEF, 3) == 3, "A burst continues the same wreck cycle")
+	_check(_spawner.spawn_target_burst(ASTEROID_DEF, 2) == 2, "A second burst continues the asteroid cycle")
+	_check(get_tree().get_nodes_in_group("drops").is_empty(), "Intact salvage has no collectible nanobots")
+	_check_salvage_drops(WRECK_DEF, ^"VisualRoot/medium_wreck/wreck_mesh", ["Waybill", "Trestle", "Spindle", "Waybill"])
+	_check_salvage_drops(ASTEROID_DEF, ^"VisualRoot/asteroid_small/Icosphere", ["Caldera", "Fault", "Rime", "Caldera"])
+	await _wait_frames(3)
+
+func _check_salvage_drops(definition: TargetDef, mesh_path: NodePath, expected: Array[String]) -> void:
+	var models: Array[String] = []
+	for child: Node in get_children():
+		var target: TargetObject = child as TargetObject
+		if target == null or target.def != definition:
+			continue
+		var visual: MeshInstance3D = target.get_node_or_null(mesh_path) as MeshInstance3D
+		if visual != null and visual.mesh != null:
+			models.append(visual.mesh.resource_name)
+			var motes: GPUParticles3D = visual.get_node_or_null("../NanoSwarm") as GPUParticles3D
+			_check(motes != null and motes.emitting and motes.local_coords, "Nanobots move with the tumbling %s model" % visual.mesh.resource_name)
+		_check(target.display_name == definition.display_name and target.hull == definition.max_hull, "Variants share target identity and hull")
 		target.freeze = true
 		target.explosion_scene = null
 		var drops_before: Array[Node] = get_tree().get_nodes_in_group("drops")
 		target.apply_damage(target.hull + target.shield + 100000.0)
 		var target_drop: NanobotSwarm = _find_new_drop(drops_before)
-		_check(target_drop != null, "Target death creates a real nanobot swarm")
+		_check(target_drop != null and get_tree().get_nodes_in_group("drops").size() == drops_before.size() + 1, "Target death creates exactly one collectible swarm")
 		if target_drop != null:
-			var original: int = RunState.calc_target_nanobots(TARGET_DEF)
+			var original: int = RunState.calc_target_nanobots(definition)
 			_check(target_drop.get_remaining_value() == original and is_zero_approx(target_drop.get_age_sec()), "Target payout is initialized at its unchanged value before ready")
 			target_drop.set_process(false)
 			target_drop._process(90.0)
 			_check(target_drop.get_remaining_value() == int(ceil(float(original) * 0.25)), "Actual target drops use the same 120-second decay")
 			target_drop.queue_free()
-	await _wait_frames(3)
+	_check(models == expected, "%s advances independently and wraps once per cycle: %s" % [definition.id, models])
 
 func _find_new_drop(previous: Array[Node]) -> NanobotSwarm:
 	for node: Node in get_tree().get_nodes_in_group("drops"):

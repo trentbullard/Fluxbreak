@@ -124,11 +124,21 @@ func _check_paired_echoes() -> void:
 	first.set_physics_process(false)
 	var second: EnemyAttackTelegraph = first._companions[0]
 	second.set_physics_process(false)
+	var origin: Vector3 = harbinger.get_muzzle_socket().global_position
+	var current: Vector3 = first._locked_position
 	var locked: Vector3 = second._locked_position
+	_expect(current.is_equal_approx(_ship.global_position)
+		and is_equal_approx(second._windup_sec - first._windup_sec, HARBINGER.behavior.rupture_second_gap_sec),
+		"The first echo marks the fighter at commitment and the forecast follows at the authored interval")
 	_expect(first._locked_position.distance_squared_to(locked) > 100.0, "Paired echoes cover different positions")
 	_expect(second.get_time_remaining() >= HARBINGER.behavior.attack_windup_sec, "Second echo has its own full warning")
 	_expect(second.contains_position(Vector3.RIGHT * 400.0 * second._windup_sec), "Harbinger forecast catches constant 400m/s flight at its own release time")
 	_ship.global_position = Vector3.UP * 250.0
+	var attention: AnimationPlayer = harbinger.get_visual_scene_root().get_node("Attention") as AnimationPlayer
+	attention.advance(1.0)
+	_expect(first.get_shot_origin().is_equal_approx(origin) and second.get_shot_origin().is_equal_approx(origin)
+		and first._locked_position == current and second._locked_position == locked,
+		"Both echoes retain the shared muzzle and locked fields as Duet moves and the fighter changes course")
 	var remaining: float = second.get_time_remaining()
 	get_tree().paused = true
 	await get_tree().process_frame
@@ -158,6 +168,22 @@ func _check_mothership_coordination() -> void:
 	_expect(mother._active_attack != null and mother._active_attack._corridor, "Mothership owns the directional half of the coordinated pattern")
 	_expect(ally._active_attack != null and ally._active_attack.get_attack_label() == "COORDINATED FORECAST", "Mothership advances an idle ally's ordinary cooldown for its complementary forecast")
 	_expect(ally._coordination_cooldown_left > 0.0, "Coordination cannot repeatedly accelerate the same ally")
+	var lane: EnemyAttackTelegraph = mother._active_attack
+	var allied_warning: EnemyAttackTelegraph = ally._active_attack
+	if lane == null or allied_warning == null:
+		return
+	var muzzle: Vector3 = mother.get_muzzle_socket().global_position
+	var lane_start: Vector3 = lane._locked_origin
+	var lane_end: Vector3 = lane._locked_position
+	var forecast: Vector3 = allied_warning._locked_position
+	var attention: AnimationPlayer = mother.get_visual_scene_root().get_node("Attention") as AnimationPlayer
+	_ship.linear_velocity = Vector3.UP * 400.0
+	attention.advance(1.0)
+	lane._physics_process(1.0)
+	allied_warning._physics_process(1.0)
+	_expect(mother.get_muzzle_socket().global_position.is_equal_approx(muzzle) and lane.get_shot_origin().is_equal_approx(muzzle)
+		and lane._locked_origin == lane_start and lane._locked_position == lane_end and allied_warning._locked_position == forecast,
+		"Reverie's drifting canopy and a course change leave the muzzle, crossing lane and allied forecast fixed")
 	mother._cancel_specials()
 	ally._cancel_specials()
 	mother._attack_cooldown_left = 0.0

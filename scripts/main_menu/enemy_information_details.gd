@@ -107,7 +107,7 @@ const ENTRIES: Dictionary = {
 		"weapon": "Devourer charge",
 	},
 	"bug_hive_queen_mk1": {
-		"lore": "A wandering pocket of the hive itself, carrying both its offspring and the spores that turn open space into occupied territory.",
+		"lore": "Under the First Queen's protection, a Hive Queen can put her strength into growth. She bears the same seven fans as her ancestor, every one intact.",
 		"role": "A capital support organism that combines brood growth with fixed area denial.",
 		"attack": "Alternates continuing brood releases with a finite supply of spore zones. Each zone has a fresh warning before every pulse and eventually expires. Released offspring remain independent combatants.",
 		"weapon": "Hive spore zone",
@@ -119,7 +119,7 @@ const ENTRIES: Dictionary = {
 		"weapon": "Matron charge",
 	},
 	"bug_first_queen_mk1": {
-		"lore": "An ancient sovereign whose carapace carries the weight of countless broods. Her presence makes every patch of open space feel temporary.",
+		"lore": "No one guarded the First Queen as she grew. The rivals who tore her plume, broke her tusk and raked her eye did not live to see the wounds heal.",
 		"role": "A hive boss that layers brood pressure, repeated spore pulses, and committed charges.",
 		"attack": "Begins with brood and royal spore blooms. A hull threshold adds charge lanes; a later threshold changes the sequence and shortens the quiet cadence. Full warnings and recovery remain, and she can always take damage.",
 		"weapon": "Royal spore and charge attacks",
@@ -137,7 +137,7 @@ const ENTRIES: Dictionary = {
 		"weapon": "Forecast rupture",
 	},
 	"grey_vessel_mk1": {
-		"lore": "A smooth shell around a patient restraint. The Vessel does not need to hold a target forever, only long enough for the next field to bloom.",
+		"lore": "Three shells turn around a still point of amber light. Pilots disagree on whether the Vessel is guarding it or studying it.",
 		"role": "A control ship that combines damaging phase lanes with brief movement tethers.",
 		"attack": "Alternates crossing damage lanes with forecast capture corridors. Leave the capture lane to avoid attachment; an attached tether breaks with distance or source destruction. Turning and boost remain usable, and tethers do not stack.",
 		"weapon": "Phase lane and capture tether",
@@ -155,13 +155,13 @@ const ENTRIES: Dictionary = {
 		"weapon": "Coordinated phase patterns",
 	},
 	"grey_witness_mk1": {
-		"lore": "It appears where it can observe, then makes observation an attack. The Witness keeps no obvious weapon trained on its target.",
+		"lore": "A human shape drifts in the dark glass. Some pilots lift a hand from the controls to see if it will do the same.",
 		"role": "A regenerating shield boss that combines repositioning, crossing fields, and tether control.",
 		"attack": "Relocates before a crossing lane and current-position rupture, then uses capture setups for fresh warned attacks. A combined hull-and-shield threshold quickens its cadence. Change direction or climb out of committed geometry.",
 		"weapon": "Witness phase cross",
 	},
 	"grey_veiled_mind_mk1": {
-		"lore": "A distant intelligence given the minimum shape needed to enter the battlefield. Every collapse feels less like a shot than a decision already made.",
+		"lore": "Two hands cradle a blue world. Lights trace the coastlines on its night side. One pilot broke radio silence to warn them.",
 		"role": "A shield-dominant boss that escalates from forecast attacks to overlapping spatial patterns.",
 		"attack": "Starts with locked forecasts, then adds current-position echoes and finally crossing lanes to three-part collapses as combined defenses fall. Relocations and tethers set up new warnings. Phase changes never interrupt a warning or grant invulnerability.",
 		"weapon": "Veil collapse",

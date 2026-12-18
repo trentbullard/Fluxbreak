@@ -66,6 +66,7 @@ var _spawn_context: EnemySpawnContext = null
 var _stat_snapshot: EnemyStatSnapshot = null
 var _warp_tween: Tween = null
 var _warp_material_entries: Array[Dictionary] = []
+var _warp_shader_meshes: Array[MeshInstance3D] = []
 var _warp_model_root: Node3D = null
 var _warp_original_model_scale: Vector3 = Vector3.ONE
 var _visual_model_root_error_logged: bool = false
@@ -430,6 +431,11 @@ func _set_warp_in_progress(progress_variant: Variant) -> void:
 
 	var alpha: float = lerpf(warp_start_alpha, 1.0, progress)
 	var emission_scale: float = lerpf(warp_emission_boost, 1.0, progress)
+	for mesh: MeshInstance3D in _warp_shader_meshes:
+		if not is_instance_valid(mesh):
+			continue
+		mesh.transparency = 1.0 - alpha
+		mesh.set_instance_shader_parameter(&"warp_emission", emission_scale)
 	for entry in _warp_material_entries:
 		var runtime_material: BaseMaterial3D = entry.get("runtime_material", null) as BaseMaterial3D
 		if runtime_material == null:
@@ -470,6 +476,11 @@ func _prepare_warp_materials() -> void:
 		var mesh_instance: MeshInstance3D = node as MeshInstance3D
 		if mesh_instance == null:
 			continue
+		# Shader-only hulls can opt into per-instance arrival effects without
+		# changing the shared materials or putting the whole fleet in the alpha pass.
+		if mesh_instance.get_instance_shader_parameter(&"warp_emission") != null:
+			_warp_shader_meshes.append(mesh_instance)
+			continue
 		if mesh_instance.material_override is BaseMaterial3D:
 			var runtime_override: BaseMaterial3D = _duplicate_warp_material(mesh_instance.material_override)
 			if runtime_override != null:
@@ -509,12 +520,19 @@ func _prepare_warp_materials() -> void:
 func _duplicate_warp_material(source_material: Material) -> BaseMaterial3D:
 	if not source_material is BaseMaterial3D:
 		return null
-	var runtime_material: BaseMaterial3D = source_material.duplicate(true) as BaseMaterial3D
+	# Warp changes material properties only. Share textures instead of regenerating
+	# procedural maps for every surface of every arriving swarm member.
+	var runtime_material: BaseMaterial3D = source_material.duplicate() as BaseMaterial3D
 	runtime_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	runtime_material.emission_enabled = true
 	return runtime_material
 
 func _restore_warp_materials() -> void:
+	for mesh: MeshInstance3D in _warp_shader_meshes:
+		if is_instance_valid(mesh):
+			mesh.transparency = 0.0
+			mesh.set_instance_shader_parameter(&"warp_emission", 1.0)
+	_warp_shader_meshes.clear()
 	for entry in _warp_material_entries:
 		var mesh_instance: MeshInstance3D = entry.get("mesh", null) as MeshInstance3D
 		if mesh_instance == null or not is_instance_valid(mesh_instance):

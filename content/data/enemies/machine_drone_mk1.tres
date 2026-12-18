@@ -20,6 +20,7 @@ max_shield = 10.0
 shield_regen = 1.0
 evasion = 0.16
 thrust = 70.0
+separation_radius = 21.26617
 weapon = ExtResource("4_weapon")
 model_scene = ExtResource("1_yfniw")
 metadata/_custom_type_script = "uid://bx6wive40u6f"

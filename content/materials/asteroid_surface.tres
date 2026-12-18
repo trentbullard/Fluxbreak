@@ -1,15 +1,19 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://cjtpg6xet41ey"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cjtpg6xet41ey"]
+
+[ext_resource type="Shader" uid="uid://e0nkntqdx67q" path="res://scripts/target_object/asteroid_surface.gdshader" id="1_rock"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_qqp3h"]
 noise_type = 0
-frequency = 0.03
-fractal_gain = 0.7
+frequency = 0.089
+fractal_octaves = 5
+fractal_gain = 0.65
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_nyho0"]
+width = 256
+height = 256
+seamless = true
 noise = SubResource("FastNoiseLite_qqp3h")
-normalize = false
 
 [resource]
-albedo_color = Color(0.3574912, 0.26244184, 0.18281268, 1)
-albedo_texture = SubResource("NoiseTexture2D_nyho0")
-metallic_specular = 0.2
+shader = ExtResource("1_rock")
+shader_parameter/grain_map = SubResource("NoiseTexture2D_nyho0")

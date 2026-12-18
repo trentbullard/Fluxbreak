@@ -1,98 +1,39 @@
 [gd_scene format=3 uid="uid://dywsechusg01y"]
 
 [ext_resource type="Script" uid="uid://bapsjbior1dq4" path="res://scripts/hud/pause_menu.gd" id="1_xxxx0"]
-[ext_resource type="FontFile" uid="uid://dtkmmkanjxyxd" path="res://assets/fonts/Orbitron/Orbitron-Regular.ttf" id="2_5h01g"]
+[ext_resource type="Script" path="res://scripts/hud/bridge_surface.gd" id="bridge"]
 [ext_resource type="Script" uid="uid://n8f7g08pbmb5" path="res://scripts/hud/stat_panel.gd" id="2_stat_panel"]
 [ext_resource type="Script" path="res://scripts/hud/run_modifiers_panel.gd" id="run_modifiers_panel"]
 [ext_resource type="PackedScene" path="res://scenes/settings/camera_settings_panel.tscn" id="camera_settings"]
+[ext_resource type="PackedScene" path="res://scenes/settings/options_panel.tscn" id="options"]
 [ext_resource type="PackedScene" path="res://scenes/hud/fire_control_panel.tscn" id="fire_control"]
-[ext_resource type="Theme" path="res://content/ui/hud/fire_control_theme.tres" id="fire_theme"]
-[ext_resource type="FontFile" path="res://assets/fonts/Oxanium/Oxanium-Medium.ttf" id="body_font"]
-
-[sub_resource type="StyleBoxFlat" id="fire_action"]
-content_margin_right = 18.0
-bg_color = Color(0.036, 0.165, 0.21, 1)
-border_width_left = 5
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.32, 0.87, 0.97, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="Theme" id="Theme_wiae1"]
-default_font = ExtResource("2_5h01g")
-
-[sub_resource type="Theme" id="Theme_cgdix"]
-default_font = ExtResource("2_5h01g")
-
-[sub_resource type="Theme" id="Theme_u2ajk"]
-default_font = ExtResource("2_5h01g")
-
-[sub_resource type="Theme" id="Theme_46l5v"]
-default_font = ExtResource("2_5h01g")
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_statpanel"]
-content_margin_left = 10.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
-bg_color = Color(0.08, 0.08, 0.12, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.3, 0.3, 0.4, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5h01g"]
-bg_color = Color(0, 0, 0, 0)
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
 
 [node name="PauseMenu" type="CanvasLayer" unique_id=433268936]
 layer = 2
 script = ExtResource("1_xxxx0")
 
 [node name="ScreenRoot" type="Control" parent="." unique_id=752572147]
+top_level = true
 layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_right = 1600.0
+offset_bottom = 900.0
+script = ExtResource("bridge")
 
 [node name="Dim" type="ColorRect" parent="ScreenRoot" unique_id=267177651]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.5)
+show_behind_parent = true
+layout_mode = 0
+color = Color(0.008, 0.032, 0.065, 0.62)
 
 [node name="CenterContainer" type="CenterContainer" parent="ScreenRoot" unique_id=1606785704]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
+offset_left = 634.0
+offset_top = 188.0
+offset_right = 1002.0
+offset_bottom = 644.0
 
 [node name="VBox" type="VBoxContainer" parent="ScreenRoot/CenterContainer" unique_id=182227400]
 layout_mode = 2
+theme_override_constants/separation = 11
 
 [node name="Resume" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=376462362]
 layout_mode = 2
@@ -102,7 +43,6 @@ focus_neighbor_left = NodePath("../../../StatPanel")
 focus_neighbor_right = NodePath("../../../RunModifiersPanel")
 focus_neighbor_bottom = NodePath("../CameraSettings")
 focus_next = NodePath("../CameraSettings")
-theme = SubResource("Theme_wiae1")
 text = "Resume"
 
 [node name="CameraSettings" type="Button" parent="ScreenRoot/CenterContainer/VBox"]
@@ -113,8 +53,12 @@ focus_neighbor_top = NodePath("../Resume")
 focus_neighbor_bottom = NodePath("../Restart")
 focus_next = NodePath("../Restart")
 focus_previous = NodePath("../Resume")
-theme = SubResource("Theme_wiae1")
-text = "Camera Settings"
+text = "Options"
+
+[node name="Rule" type="Control" parent="ScreenRoot/CenterContainer/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Restart" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=1032932810]
 layout_mode = 2
@@ -124,8 +68,7 @@ focus_neighbor_top = NodePath("../CameraSettings")
 focus_neighbor_bottom = NodePath("../MainMenu")
 focus_next = NodePath("../MainMenu")
 focus_previous = NodePath("../CameraSettings")
-theme = SubResource("Theme_cgdix")
-text = "Restart"
+text = "Restart run"
 
 [node name="MainMenu" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=740124507]
 layout_mode = 2
@@ -135,8 +78,7 @@ focus_neighbor_top = NodePath("../Restart")
 focus_neighbor_bottom = NodePath("../Quit")
 focus_next = NodePath("../Quit")
 focus_previous = NodePath("../Restart")
-theme = SubResource("Theme_u2ajk")
-text = "Main Menu"
+text = "Main menu"
 
 [node name="Quit" type="Button" parent="ScreenRoot/CenterContainer/VBox" unique_id=913799529]
 layout_mode = 2
@@ -146,25 +88,17 @@ focus_neighbor_left = NodePath("../../../StatPanel")
 focus_neighbor_right = NodePath("../../../RunModifiersPanel")
 focus_neighbor_top = NodePath("../MainMenu")
 focus_previous = NodePath("../MainMenu")
-theme = SubResource("Theme_46l5v")
-text = "Quit"
+text = "Quit game"
 
 [node name="StatPanel" type="ScrollContainer" parent="ScreenRoot" unique_id=1899985816]
-layout_mode = 1
-anchors_preset = 9
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 320.0
-offset_bottom = -20.0
-grow_vertical = 2
+layout_mode = 0
+offset_left = 66.0
+offset_top = 384.0
+offset_right = 578.0
+offset_bottom = 754.0
 focus_neighbor_right = NodePath("../CenterContainer/VBox/Resume")
 focus_mode = 2
-focus_behavior_recursive = 2
-mouse_filter = 0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("StyleBoxFlat_statpanel")
-theme_override_styles/focus = SubResource("StyleBoxFlat_5h01g")
 draw_focus_border = true
 horizontal_scroll_mode = 0
 script = ExtResource("2_stat_panel")
@@ -172,27 +106,17 @@ script = ExtResource("2_stat_panel")
 [node name="StatContainer" type="VBoxContainer" parent="ScreenRoot/StatPanel" unique_id=1711965833]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+theme_override_constants/separation = 0
 
 [node name="RunModifiersPanel" type="ScrollContainer" parent="ScreenRoot"]
-layout_mode = 1
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -380.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -88.0
-grow_horizontal = 0
-grow_vertical = 2
+layout_mode = 0
+offset_left = 1058.0
+offset_top = 266.0
+offset_right = 1534.0
+offset_bottom = 674.0
 focus_neighbor_left = NodePath("../CenterContainer/VBox/Resume")
 focus_mode = 2
-focus_behavior_recursive = 2
-mouse_filter = 0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("StyleBoxFlat_statpanel")
-theme_override_styles/focus = SubResource("StyleBoxFlat_5h01g")
 draw_focus_border = true
 horizontal_scroll_mode = 0
 script = ExtResource("run_modifiers_panel")
@@ -200,37 +124,24 @@ script = ExtResource("run_modifiers_panel")
 [node name="Entries" type="VBoxContainer" parent="ScreenRoot/RunModifiersPanel"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 12
 
 [node name="RunHelp" type="Label" parent="ScreenRoot"]
-visible = false
 layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -260.0
-offset_top = 86.0
-offset_right = 260.0
-offset_bottom = 142.0
-grow_horizontal = 2
+offset_left = 254.0
+offset_top = 791.0
+offset_right = 1535.0
+offset_bottom = 873.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.54, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
-horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 2
 
 [node name="FireControl" type="Button" parent="ScreenRoot"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -380.0
-offset_top = -76.0
-offset_right = -20.0
-offset_bottom = -20.0
+layout_mode = 0
+offset_left = 1058.0
+offset_top = 688.0
+offset_right = 1534.0
+offset_bottom = 750.0
 focus_neighbor_left = NodePath("../CenterContainer/VBox/Resume")
 focus_neighbor_top = NodePath("../CenterContainer/VBox/Quit")
 focus_neighbor_right = NodePath(".")
@@ -238,24 +149,22 @@ focus_neighbor_bottom = NodePath("../CenterContainer/VBox/Resume")
 focus_previous = NodePath("../CenterContainer/VBox/Quit")
 focus_next = NodePath("../CenterContainer/VBox/Resume")
 mouse_default_cursor_shape = 2
-theme = ExtResource("fire_theme")
-theme_override_fonts/font = ExtResource("body_font")
-theme_override_colors/font_color = Color(0.65, 0.94, 1, 1)
-theme_override_styles/normal = SubResource("fire_action")
 alignment = 2
-text = "0 / 1 ACTIVE"
+text = "0 / 1   ›"
 
 [node name="Title" type="Label" parent="ScreenRoot/FireControl"]
 layout_mode = 1
 anchor_bottom = 1.0
-offset_left = 22.0
-offset_right = 235.0
+offset_left = 66.0
+offset_right = 310.0
 mouse_filter = 2
-theme_override_fonts/font = ExtResource("2_5h01g")
-theme_override_font_sizes/font_size = 19
-text = "FIRE CONTROL"
+text = "Fire Control"
 vertical_alignment = 1
+
+[node name="OptionsPanel" parent="ScreenRoot" instance=ExtResource("options")]
 
 [node name="CameraSettingsPanel" parent="ScreenRoot" instance=ExtResource("camera_settings")]
 
 [node name="FireControlPanel" parent="ScreenRoot" instance=ExtResource("fire_control")]
+top_level = true
+z_index = 11

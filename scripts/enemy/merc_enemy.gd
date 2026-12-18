@@ -42,6 +42,8 @@ func configure_enemy(d: EnemyDef, spawn_context: EnemySpawnContext = null) -> vo
 		_behavior = MercBehaviorDef.new()
 	set_meta(&"merc_mode", _behavior.mode)
 	_collect_controlled_turrets()
+	if is_node_ready():
+		_sync_broadside_muzzle()
 	_broadside_shots_left = 0
 	_broadside_interval_left = 0.0
 	_broadside_recovery_left = 0.0
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_attack_cooldown_left = randf_range(0.7, 1.4)
 	_orbit_direction = -1.0 if get_instance_id() % 2 == 0 else 1.0
 	_broadside_side = _orbit_direction
+	_sync_broadside_muzzle()
 	_escort_label = Label3D.new()
 	_escort_label.name = "EscortLaunchCountdown"
 	_escort_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -217,6 +220,15 @@ func _tick_cruiser(delta: float) -> void:
 		_broadside_shots_left = clampi(_behavior.broadside_shots, 1, 6)
 		_start_broadside_round()
 
+func _sync_broadside_muzzle() -> void:
+	if _behavior.mode != MercBehaviorDef.Mode.CRUISER:
+		return
+	# _face_broadside presents local -X on starboard. Mirror the turret's cached
+	# marker so range checks, the warning and the shot all use the same cannon.
+	var muzzle: Marker3D = get_muzzle_socket()
+	if muzzle != null:
+		muzzle.position.x = -_broadside_side * absf(muzzle.position.x)
+
 func _face_broadside(delta: float) -> void:
 	var to_player: Vector3 = player_ship.global_position - global_position
 	var tangent: Vector3 = to_player.normalized().cross(Vector3.UP) * _broadside_side
@@ -255,6 +267,7 @@ func _finish_broadside() -> void:
 	_attack_cooldown_left = maxf(_behavior.attack_cooldown_sec, _broadside_recovery_left)
 	_broadside_side *= -1.0
 	_orbit_direction = _broadside_side
+	_sync_broadside_muzzle()
 
 func _tick_carrier(delta: float) -> void:
 	if _escort_windup_left > 0.0:

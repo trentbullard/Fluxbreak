@@ -23,6 +23,8 @@ class_name TargetDef
 
 # --- visuals (optional) ---
 @export var model_scene: PackedScene         # swap mesh for specific target types
+## Additional visuals in spawn order, after model_scene. All share this target's gameplay.
+@export var alternate_model_scenes: Array[PackedScene] = []
 @export var material: StandardMaterial3D     # one-and-done override for all meshes
 @export var emission_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 @export var emission_energy: float = 0.0

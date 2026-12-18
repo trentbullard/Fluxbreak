@@ -21,6 +21,7 @@
 [ext_resource type="Resource" uid="uid://dcssl41w3hvhr" path="res://content/data/weapons/mount_layouts/player_policy.tres" id="12_h7u8o"]
 [ext_resource type="Script" uid="uid://bo1jfl7iboct4" path="res://content/defs/ship_starter_weapon_option_def.gd" id="13_weapon_option"]
 [ext_resource type="Resource" uid="uid://dvy0gac2vg1b6" path="res://content/data/weapons/pulse_mk1.tres" id="14_pulse_weapon"]
+[ext_resource type="Resource" path="res://content/data/audio/heavy_bruiser.tres" id="15_audio"]
 
 [sub_resource type="Resource" id="Resource_hwqxc"]
 script = ExtResource("4_jb3yy")
@@ -141,6 +142,7 @@ display_name = "Heavy Bruiser"
 loadout = SubResource("Resource_hwqxc")
 starter_weapon_options = Array[ExtResource("13_weapon_option")]([SubResource("Resource_heavy_weapon_option"), SubResource("Resource_x7bxt"), SubResource("Resource_ghh8g"), SubResource("Resource_dpfif")])
 visuals = SubResource("Resource_4tb3i")
+flight_audio = ExtResource("15_audio")
 explosion_scene = ExtResource("3")
 max_hull = 140.0
 max_shield = 70.0

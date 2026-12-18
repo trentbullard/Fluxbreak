@@ -35,6 +35,7 @@ func _run_checks() -> void:
 	await _check_stick()
 	await _check_limits()
 	await _check_combined_flight()
+	await PauseManager.wait_for_audio_release(_ship.release_flight_audio())
 	_ship.queue_free()
 	await get_tree().process_frame
 	print("STRAFE_CHECKS: %s (%d checks, %d failures)" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])

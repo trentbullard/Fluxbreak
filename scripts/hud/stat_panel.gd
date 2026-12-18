@@ -1,25 +1,38 @@
-# scripts/hud/stat_panel.gd (godot 4.6.3)
 extends ScrollContainer
 class_name StatPanel
 
 const Stat = StatTypes.Stat
+const COLOR_BASE: Color = VectorCanvas.WHITE
+const COLOR_NET_POSITIVE: Color = FoundrySurface.OK
+const COLOR_NET_NEGATIVE: Color = Color("#ff8e8e")
+const CATEGORIES: Array[String] = ["DEFENSES", "MOBILITY", "ROTATION", "UTILITY"]
 
-# Color constants
-const COLOR_BASE: Color = Color.WHITE
-const COLOR_NET_POSITIVE: Color = Color(0.4, 1.0, 0.4)  # Green for buffs
-const COLOR_NET_NEGATIVE: Color = Color(1.0, 0.4, 0.4)  # Red for debuffs
-const COLOR_HEADER: Color = Color(0.7, 0.7, 0.7)
-const COLOR_WEAPON_NAME: Color = Color(0.9, 0.8, 0.5)  # Gold for weapon names
+enum View { SHIP, PILOT, WEAPONS }
 
+## Body font used for the compact and expanded stat tables.
 @export var menu_font: FontFile = preload("res://assets/fonts/Oxanium/Oxanium-Regular.ttf")
-
 @onready var stat_container: VBoxContainer = $StatContainer
 
-var _stat_rows: Dictionary = {}  # stat_id -> { base_label, net_label }
-var _meta_upgrade_section: VBoxContainer = null
-var _turret_sections: Array[Dictionary] = []  # Array of turret UI references
-var _weapon_ui_nodes: Array[Node] = []  # UI nodes for weapon sections (cleared on rebuild)
-var _ship: Ship = null
+var tabs: Array[Button] = []
+var picker: OptionButton
+var previous: Button
+var next: Button
+var beam_tabs: Array[Button] = []
+var all_stats: Button
+var overview: Control
+var overview_tabs: Array[Button] = []
+var overview_scroll: ScrollContainer
+var back: Button
+var _grid: HBoxContainer
+var _view: int = View.WEAPONS
+var _overview_view: int = 0
+var _category: int = 0
+var _mount: int = 0
+var _channel: bool = false
+var _generation: int = -1
+var _surface: BridgeSurface
+var _ship: Ship
+var _collected_weapon_stats: Array[Dictionary] = []
 
 # Define which stats to show and their display names
 const STAT_DISPLAY_INFO: Array[Dictionary] = [
@@ -30,16 +43,16 @@ const STAT_DISPLAY_INFO: Array[Dictionary] = [
 	{ "stat": Stat.SHIELD_REGEN, "name": "Shield Regen/s", "format": "%.1f" },
 	{ "stat": Stat.EVASION_BASE, "name": "Evasion", "format": "%.0f%%", "is_percent": true },
 	{ "stat": Stat.DAMAGE_TAKEN_MULT, "name": "Damage Taken", "format": "%.0f%%", "is_percent": true, "invert": true },
-	
+
 	# --- Mobility ---
 	{ "category": "MOBILITY" },
 	{ "stat": Stat.MAX_SPEED_FORWARD, "name": "Max Speed", "format": "%.0f" },
 	{ "stat": Stat.MAX_SPEED_REVERSE, "name": "Reverse Speed", "format": "%.0f" },
 	{ "stat": Stat.ACCEL_FORWARD, "name": "Acceleration", "format": "%.0f" },
 	{ "stat": Stat.ACCEL_REVERSE, "name": "Reverse Accel", "format": "%.0f" },
-	{ "stat": Stat.BOOST_MULT, "name": "Boost Mult", "format": "%.1fx" },
+	{ "stat": Stat.BOOST_MULT, "name": "Boost Mult", "format": "%.1f×" },
 	{ "stat": Stat.DRAG, "name": "Passive Drag", "format": "%.3f", "invert": true },
-	
+
 	# --- Rotation ---
 	{ "category": "ROTATION" },
 	{ "stat": Stat.ANGULAR_RATE_PITCH, "name": "Pitch Rate", "format": "%.0f°/s", "is_radians": true },
@@ -48,7 +61,7 @@ const STAT_DISPLAY_INFO: Array[Dictionary] = [
 	{ "stat": Stat.ANGULAR_ACCEL_PITCH, "name": "Pitch Accel", "format": "%.0f°/s²", "is_radians": true },
 	{ "stat": Stat.ANGULAR_ACCEL_YAW, "name": "Yaw Accel", "format": "%.0f°/s²", "is_radians": true },
 	{ "stat": Stat.ANGULAR_ACCEL_ROLL, "name": "Roll Accel", "format": "%.0f°/s²", "is_radians": true },
-	
+
 	# --- Utility / Economy ---
 	{ "category": "UTILITY" },
 	{ "stat": Stat.PICKUP_RANGE, "name": "Pickup Range", "format": "%.0f" },
@@ -71,13 +84,13 @@ const STAT_DISPLAY_INFO: Array[Dictionary] = [
 
 # Turret stat display info
 const TURRET_STAT_INFO: Array[Dictionary] = [
-	{ "key": "damage", "name": "Damage", "format": "%.0f - %.0f", "is_range": true },
+	{ "key": "damage", "name": "Damage", "format": "%.0f–%.0f", "is_range": true },
 	{ "key": "fire_rate", "name": "Fire Rate", "format": "%.2fs", "invert": true },
 	{ "key": "accuracy", "name": "Accuracy", "format": "%.0f%%", "is_percent": true },
 	{ "key": "range", "name": "Range", "format": "%.0f" },
 	{ "key": "falloff", "name": "Range Falloff", "format": "%.0f%%", "is_percent": true, "invert": true },
 	{ "key": "crit_chance", "name": "Crit Chance", "format": "%.0f%%", "is_percent": true },
-	{ "key": "crit_mult", "name": "Crit Mult", "format": "%.1fx" },
+	{ "key": "crit_mult", "name": "Crit Mult", "format": "%.1f×" },
 	{ "key": "graze_mult", "name": "Graze Mult", "format": "%.0f%%", "is_percent": true },
 ]
 
@@ -105,207 +118,383 @@ const DRONE_BAY_STAT_INFO: Array[Dictionary] = [
 ]
 
 const DRONE_WEAPON_STAT_INFO: Array[Dictionary] = [
-	{ "key": "damage", "name": "Damage", "format": "%.0f - %.0f", "is_range": true },
+	{ "key": "damage", "name": "Damage", "format": "%.0f–%.0f", "is_range": true },
 	{ "key": "fire_rate", "name": "Fire Rate", "format": "%.2fs", "invert": true },
 	{ "key": "range", "name": "Attack Range", "format": "%.0f" },
 ]
 
-func _ready() -> void:
-	_apply_menu_font_theme()
-	_build_stat_rows()
+## Build the controls once. Only the detail list scrolls; changing the mount
+## never displaces the ship readout, selector, tabs or All stats shortcut.
+func setup(surface: BridgeSurface) -> void:
+	_surface = surface
+	theme = Theme.new()
+	theme.default_font = menu_font
+	BridgeSurface.style_scroll(self)
+	var rail: Control = surface.content
+	all_stats = FoundrySurface.button(rail, Rect2(436, 154, 142, 46), "All stats  ↗", open_overview, false, 20)
+	all_stats.name = "AllStats"
+	all_stats.add_theme_color_override("font_color", VectorCanvas.CYAN)
+	tabs = BridgeSurface.tabs(rail, Rect2(66, 271, 512, 46), ["Ship", "Pilot", "Weapons"], select_tab)
+	previous = FoundrySurface.button(rail, Rect2(66, 329, 54, 44), "‹", step.bind(-1), false, 32)
+	next = FoundrySurface.button(rail, Rect2(524, 329, 54, 44), "›", step.bind(1), false, 32)
+	for arrow: Button in [previous, next]:
+		arrow.add_theme_color_override("font_color", VectorCanvas.CYAN)
+		arrow.focus_mode = FOCUS_NONE
+		arrow.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	picker = OptionButton.new()
+	picker.name = "StatPicker"
+	picker.fit_to_longest_item = false
+	picker.focus_mode = FOCUS_ALL
+	picker.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	rail.add_child(picker)
+	FoundrySurface.dress(picker, 21)
+	for key: String in ["normal", "hover", "pressed", "disabled"]:
+		picker.get_theme_stylebox(key).content_margin_left = 13
+	FoundrySurface.position_control(picker, Rect2(128, 329, 388, 44))
+	var popup: PopupMenu = picker.get_popup()
+	popup.add_theme_stylebox_override("panel", FoundrySurface.box(FoundrySurface.PANEL, FoundrySurface.EDGE))
+	popup.add_theme_stylebox_override("hover", FoundrySurface.box(Color("#1d475c"), VectorCanvas.CYAN, 1))
+	popup.add_theme_constant_override("v_separation", 12)
+	popup.add_theme_constant_override("item_start_padding", 10)
+	popup.add_theme_color_override("font_color", VectorCanvas.WHITE)
+	popup.window_input.connect(_picker_input)
+	picker.item_selected.connect(_select_item)
+	beam_tabs = BridgeSurface.tabs(rail, Rect2(66, 384, 512, 40), ["Weapon", "Channel & ramp"], _select_beam)
+	_build_overview()
 
-func _apply_menu_font_theme() -> void:
-	if menu_font == null:
+## PopupMenu receives input in its own viewport. The game's ui_* map is
+## controller-only; translate keyboard commands here, never into flight input.
+func _picker_input(event: InputEvent) -> void:
+	var popup: PopupMenu = picker.get_popup()
+	if not popup.visible or not event.is_pressed():
 		return
-	var font_theme: Theme = Theme.new()
-	font_theme.default_font = menu_font
-	self.theme = font_theme
+	var keyboard: InputEventKey = event as InputEventKey
+	var key: Key = KEY_NONE
+	if keyboard != null:
+		key = keyboard.physical_keycode if keyboard.physical_keycode != KEY_NONE else keyboard.keycode
+	var index: int = popup.get_focused_item()
+	if index < 0:
+		index = picker.selected
+	if key == KEY_ESCAPE or event.is_action_pressed("pause"):
+		popup.hide()
+	elif key == KEY_UP or key == KEY_DOWN:
+		popup.set_focused_item(posmod(index + (1 if key == KEY_DOWN else -1), picker.item_count))
+	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not event.is_echo():
+		popup.hide()
+		picker.select(index)
+		_select_item(index)
+	else:
+		return
+	popup.set_input_as_handled()
+
+func _build_overview() -> void:
+	overview = Control.new()
+	overview.name = "Overview"
+	overview.theme = theme
+	overview.size = FoundrySurface.FRAME
+	overview.hide()
+	_surface.add_child(overview)
+	back = BevelButton.new()
+	back.name = "Back"
+	back.tooltip_text = "Back to pause"
+	back.accessibility_name = back.tooltip_text
+	overview.add_child(back)
+	FoundrySurface.position_header_button(back, 1556, 62)
+	back.pressed.connect(close_overview)
+	overview_tabs = BridgeSurface.tabs(overview, Rect2(44, 132, 686, 52), ["Ship & pilot", "Weapons"], select_overview)
+	overview_scroll = ScrollContainer.new()
+	overview_scroll.name = "StatsScroll"
+	overview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	overview_scroll.focus_mode = FOCUS_ALL
+	overview_scroll.mouse_force_pass_scroll_events = false
+	BridgeSurface.style_scroll(overview_scroll)
+	overview.add_child(overview_scroll)
+	FoundrySurface.position_control(overview_scroll, Rect2(44, 206, 1512, 664))
+	_grid = HBoxContainer.new()
+	_grid.name = "Columns"
+	_grid.size_flags_horizontal = SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("separation", 20)
+	overview_scroll.add_child(_grid)
 
 func refresh() -> void:
 	_ship = get_tree().get_first_node_in_group("player") as Ship
+	_collect_mounts()
+	if _generation != RunState.get_run_generation():
+		_generation = RunState.get_run_generation()
+		_view = View.WEAPONS if not _collected_weapon_stats.is_empty() else View.SHIP
+		_mount = 0
+		_category = 0
+		_channel = false
+	_mount = clampi(_mount, 0, maxi(_collected_weapon_stats.size() - 1, 0))
+	select_tab(_view)
+	if overview.visible:
+		select_overview(_overview_view)
+
+func select_tab(index: int) -> void:
+	_view = index
+	BridgeSurface.select_tab(tabs, index)
+	picker.clear()
+	if index == View.SHIP:
+		for category: String in CATEGORIES:
+			picker.add_item(category.capitalize())
+		picker.select(_category)
+	elif index == View.WEAPONS:
+		for data: Dictionary in _collected_weapon_stats:
+			picker.add_item("%02d  ·  %s" % [int(data.mount_index) + 1, data.display_name])
+		if picker.item_count > 0:
+			picker.select(_mount)
+	picker.visible = picker.item_count > 0
+	picker.disabled = picker.item_count <= 1
+	picker.accessibility_name = "Ship category" if index == View.SHIP else "Weapon mount"
+	for arrow: Button in [previous, next]:
+		arrow.visible = picker.visible
+		arrow.disabled = picker.disabled
+		arrow.accessibility_name = ("Previous " if arrow == previous else "Next ") + picker.accessibility_name.to_lower()
+	_show_detail()
+
+func step(direction: int) -> void:
+	if picker.disabled:
+		return
+	picker.select(posmod(picker.selected + direction, picker.item_count))
+	_select_item(picker.selected)
+	picker.grab_focus()
+
+func _select_item(index: int) -> void:
+	if _view == View.SHIP:
+		_category = index
+	else:
+		_mount = index
+		_channel = false
+	_show_detail()
+
+func _select_beam(index: int) -> void:
+	_channel = index == 1
+	_show_detail()
+
+func _show_detail() -> void:
+	BridgeSurface.clear_list(stat_container)
+	scroll_vertical = 0
+	var weapon: Dictionary = {}
+	if _view == View.WEAPONS and not _collected_weapon_stats.is_empty():
+		weapon = _collected_weapon_stats[_mount]
+	var beam: bool = weapon.get("has_channel", false) or weapon.get("has_ramp", false)
+	for tab: Button in beam_tabs:
+		tab.visible = beam
+	BridgeSurface.select_tab(beam_tabs, int(_channel))
+	offset_top = 435.0 if beam else (384.0 if picker.visible else 329.0)
 	if _ship == null:
+		BridgeSurface.text_cell(stat_container, "No ship available.", 21, VectorCanvas.SOFT)
+	elif _view == View.SHIP:
+		_ship_block(stat_container, CATEGORIES[_category])
+		_permanent(stat_container)
+	elif _view == View.PILOT:
+		_ship_block(stat_container, "PILOT")
+	elif weapon.is_empty():
+		BridgeSurface.text_cell(stat_container, "No weapons equipped.", 21, VectorCanvas.SOFT)
+	else:
+		_weapon_blocks(stat_container, weapon, false)
+
+func open_overview() -> void:
+	if _surface.dialog != null or overview.visible:
 		return
-	_update_meta_upgrade_section()
-	_update_all_stats()
-	_rebuild_turret_sections()
+	_surface.show_overview(true)
+	overview.show()
+	select_overview(0)
+	overview_tabs[0].grab_focus()
 
-func _build_stat_rows() -> void:
-	for child in stat_container.get_children():
-		child.queue_free()
-	_stat_rows.clear()
-	_turret_sections.clear()
-
-	_meta_upgrade_section = VBoxContainer.new()
-	_meta_upgrade_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stat_container.add_child(_meta_upgrade_section)
-	
-	for info in STAT_DISPLAY_INFO:
-		if info.has("category"):
-			_add_category_header(info["category"])
-		elif info.has("stat"):
-			_add_stat_row(info)
-
-func _update_meta_upgrade_section() -> void:
-	if _meta_upgrade_section == null:
+func close_overview(restore_focus: bool = true) -> void:
+	if not overview.visible:
 		return
+	overview.hide()
+	BridgeSurface.clear_list(_grid)
+	_surface.show_overview(false)
+	if restore_focus:
+		all_stats.grab_focus()
 
-	for child: Node in _meta_upgrade_section.get_children():
-		child.queue_free()
+func select_overview(index: int) -> void:
+	_overview_view = index
+	overview_tabs[1].text = "Weapons · %d" % _collected_weapon_stats.size()
+	BridgeSurface.select_tab(overview_tabs, index)
+	BridgeSurface.clear_list(_grid)
+	overview_scroll.scroll_vertical = 0
+	var columns: Array[VBoxContainer] = []
+	for i: int in 3:
+		var column: VBoxContainer = VBoxContainer.new()
+		column.size_flags_horizontal = SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", 16)
+		_grid.add_child(column)
+		columns.append(column)
+	if _ship == null:
+		BridgeSurface.text_cell(columns[0], "No ship available.", 21, VectorCanvas.SOFT)
+		return
+	if index == 0:
+		var defenses: VBoxContainer = _card(columns[0])
+		_ship_block(defenses, "DEFENSES")
+		_ship_block(defenses, "MOBILITY")
+		var other: VBoxContainer = _card(columns[1])
+		_ship_block(other, "ROTATION")
+		_ship_block(other, "UTILITY")
+		_permanent(other)
+		_ship_block(_card(columns[2]), "PILOT")
+		return
+	if _collected_weapon_stats.is_empty():
+		BridgeSurface.text_cell(columns[0], "No weapons equipped.", 21, VectorCanvas.SOFT)
+		return
+	# Estimate stack heights by row count before Godot's container layout
+	# pass. A beam can be twice as tall as the adjacent gun.
+	var heights: Array[int] = [0, 0, 0]
+	for weapon: Dictionary in _collected_weapon_stats:
+		var column_index: int = heights.find(heights.min())
+		var card: VBoxContainer = _card(columns[column_index])
+		var title: HBoxContainer = _row(card, 33)
+		BridgeSurface.text_cell(title, "%02d  " % (int(weapon.mount_index) + 1), 19, VectorCanvas.AMBER, true)
+		BridgeSurface.text_cell(title, weapon.display_name, 24, VectorCanvas.WHITE, true)
+		_weapon_blocks(card, weapon, true)
+		heights[column_index] += card.get_child_count() + 1
 
+func _card(column: VBoxContainer) -> VBoxContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = FoundrySurface.box(BridgeSurface.WASH, FoundrySurface.EDGE, 1)
+	style.set_content_margin_all(16)
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	frame.add_theme_stylebox_override("panel", style)
+	frame.draw.connect(_card_accent.bind(frame))
+	column.add_child(frame)
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 0)
+	frame.add_child(stack)
+	return stack
+
+func _card_accent(frame: PanelContainer) -> void:
+	frame.draw_rect(Rect2(16, 0, 110, 3), VectorCanvas.CYAN)
+
+func _row(parent: VBoxContainer, height: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.custom_minimum_size.y = height
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	return row
+
+func _heading(parent: VBoxContainer, title: String, suffix: String = "BASE → NOW") -> void:
+	if parent.get_child_count() > 0:
+		var gap: Control = Control.new()
+		gap.custom_minimum_size.y = 10 if parent == stat_container else 6
+		gap.mouse_filter = MOUSE_FILTER_IGNORE
+		parent.add_child(gap)
+	var row: HBoxContainer = _row(parent, 32 if parent == stat_container else 26)
+	var heading: Label = BridgeSurface.text_cell(row, title.to_upper(), 18, VectorCanvas.CYAN, true)
+	heading.size_flags_horizontal = SIZE_EXPAND_FILL
+	BridgeSurface.text_cell(row, suffix, 17, FoundrySurface.MUTED, true)
+	_rule(parent, FoundrySurface.EDGE)
+
+func _rule(parent: VBoxContainer, tint: Color = BridgeSurface.DIVIDER) -> void:
+	var line: ColorRect = ColorRect.new()
+	line.custom_minimum_size.y = 1
+	line.color = tint
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+
+func _permanent(parent: VBoxContainer) -> void:
 	var entries: Array[Dictionary] = GameFlow.get_purchased_meta_upgrade_entries()
 	if entries.is_empty():
 		return
-
-	var header: Label = Label.new()
-	header.text = "META UPGRADES"
-	header.add_theme_font_size_override("font_size", 16)
-	header.add_theme_color_override("font_color", COLOR_HEADER)
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_meta_upgrade_section.add_child(header)
-
+	_heading(parent, "PERMANENT UPGRADES", "TIER")
 	for entry: Dictionary in entries:
-		var upgrade: MetaUpgradeDef = entry.get("upgrade", null) as MetaUpgradeDef
-		if upgrade == null:
+		var upgrade: MetaUpgradeDef = entry.get("upgrade") as MetaUpgradeDef
+		var level: int = int(entry.get("level", 0))
+		if upgrade == null or level <= 0:
 			continue
-		var level: int = max(0, int(entry.get("level", 0)))
-		if level <= 0:
-			continue
-		_add_meta_upgrade_row(upgrade, level)
+		var row: HBoxContainer = _row(parent, 35)
+		var title: String = upgrade.display_name if not upgrade.display_name.is_empty() else upgrade.id
+		var name_label: Label = BridgeSurface.text_cell(row, title, 20, VectorCanvas.WHITE)
+		name_label.size_flags_horizontal = SIZE_EXPAND_FILL
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.mouse_filter = MOUSE_FILTER_PASS
+		row.tooltip_text = upgrade.description
+		BridgeSurface.text_cell(row, upgrade.get_tier_display(level), 20, VectorCanvas.AMBER, true)
+		_rule(parent)
 
-	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(0, 8)
-	_meta_upgrade_section.add_child(spacer)
+func _ship_block(parent: VBoxContainer, category: String) -> void:
+	var active: bool = false
+	for info: Dictionary in STAT_DISPLAY_INFO:
+		if info.has("category"):
+			active = info.category == category
+			if active:
+				_heading(parent, _surface.pilot_name + " · G forces" if category == "PILOT" else category)
+		elif active:
+			var id: int = info.stat
+			if id == Stat.PILOT_PERCEPTION:
+				_heading(parent, "Attributes")
+			_stat_row(parent, info, _get_base_value(id), _get_net_value(id))
 
-func _add_meta_upgrade_row(upgrade: MetaUpgradeDef, level: int) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var name_label: Label = Label.new()
-	name_label.text = upgrade.display_name if upgrade.display_name != "" else upgrade.id
-	name_label.tooltip_text = upgrade.description
-	name_label.add_theme_font_size_override("font_size", 14)
-	name_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.custom_minimum_size = Vector2(120, 0)
-	row.add_child(name_label)
-
-	var tier_label: Label = Label.new()
-	tier_label.text = upgrade.get_tier_display(level)
-	tier_label.tooltip_text = upgrade.description
-	tier_label.add_theme_font_size_override("font_size", 12)
-	tier_label.add_theme_color_override("font_color", COLOR_WEAPON_NAME)
-	tier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tier_label.custom_minimum_size = Vector2(52, 0)
-	row.add_child(tier_label)
-
-	_meta_upgrade_section.add_child(row)
-
-func _add_category_header(title: String) -> void:
-	var header := Label.new()
-	header.text = title
-	header.add_theme_font_size_override("font_size", 16)
-	header.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	
-	# Add some top margin except for first header
-	if stat_container.get_child_count() > 0:
-		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(0, 8)
-		stat_container.add_child(spacer)
-	
-	stat_container.add_child(header)
-
-func _add_stat_row(info: Dictionary) -> void:
-	var stat_id: int = info["stat"]
-	var stat_name: String = info["name"]
-	
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	
-	# Stat name label
-	var name_label := Label.new()
-	name_label.text = stat_name
-	name_label.add_theme_font_size_override("font_size", 14)
-	name_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.custom_minimum_size = Vector2(120, 0)
-	row.add_child(name_label)
-	
-	# Base value label (white)
-	var base_label := Label.new()
-	base_label.add_theme_font_size_override("font_size", 12)
-	base_label.add_theme_color_override("font_color", COLOR_BASE)
-	base_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	base_label.custom_minimum_size = Vector2(60, 0)
-	row.add_child(base_label)
-	
-	# Arrow separator
-	var arrow := Label.new()
-	arrow.text = " → "
-	arrow.add_theme_font_size_override("font_size", 12)
-	arrow.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
-	row.add_child(arrow)
-	
-	# Net value label (colored based on buff/debuff)
-	var net_label := Label.new()
-	net_label.add_theme_font_size_override("font_size", 12)
-	net_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	net_label.custom_minimum_size = Vector2(60, 0)
-	row.add_child(net_label)
-	
-	stat_container.add_child(row)
-	
-	_stat_rows[stat_id] = {
-		"base_label": base_label,
-		"net_label": net_label,
-		"info": info,
-	}
-
-func _update_all_stats() -> void:
-	if _ship == null:
+func _weapon_blocks(parent: VBoxContainer, data: Dictionary, full: bool) -> void:
+	var group: int = _ship.hardpoint_manager.get_fire_group(data.mount_index)
+	var status: String = "Autonomous" if group == FireControlState.NO_GROUP else "Group " + FireControlState.group_letter(group)
+	if data.type == "drone_bay":
+		_weapon_block(parent, "Bay · " + status, DRONE_BAY_STAT_INFO, data.bay_base, data.bay_effective)
+		_weapon_block(parent, "Drone weapon", DRONE_WEAPON_STAT_INFO, data.drone_weapon_base, data.drone_weapon_effective)
 		return
-	
-	for stat_id in _stat_rows.keys():
-		var row_data: Dictionary = _stat_rows[stat_id]
-		var info: Dictionary = row_data["info"]
-		var base_label: Label = row_data["base_label"]
-		var net_label: Label = row_data["net_label"]
-		
-		var base_value: float = _get_base_value(stat_id)
-		var net_value: float = _get_net_value(stat_id)
-		
-		var format_str: String = info.get("format", "%.1f")
-		var is_percent: bool = info.get("is_percent", false)
-		var is_radians: bool = info.get("is_radians", false)
-		var invert: bool = info.get("invert", false)
-		
-		var display_base: float = base_value
-		var display_net: float = net_value
-		
-		if is_radians:
-			display_base = rad_to_deg(base_value)
-			display_net = rad_to_deg(net_value)
-		elif is_percent:
-			display_base = base_value * 100.0
-			display_net = net_value * 100.0
-		
-		base_label.text = format_str % display_base
-		net_label.text = format_str % display_net
-		
-		# Determine color based on whether this is a buff or debuff
-		var color: Color = COLOR_BASE
-		if not is_equal_approx(base_value, net_value):
-			var is_buff: bool = net_value > base_value
-			if invert:
-				is_buff = not is_buff  # For stats like "damage taken" or "drag", lower is better
-			color = COLOR_NET_POSITIVE if is_buff else COLOR_NET_NEGATIVE
-		
-		net_label.add_theme_color_override("font_color", color)
+	if full or not _channel or not (data.has_channel or data.has_ramp):
+		_weapon_block(parent, status, TURRET_STAT_INFO, data.base, data.effective)
+	if full or _channel:
+		if data.has_channel:
+			_weapon_block(parent, "Channel", CHANNEL_STAT_INFO, data.channel_base, data.channel_effective)
+		if data.has_ramp:
+			_weapon_block(parent, "Ramp", RAMP_STAT_INFO, data.ramp_base, data.ramp_effective)
+
+func _weapon_block(parent: VBoxContainer, title: String, definitions: Array[Dictionary], base: Dictionary, effective: Dictionary) -> void:
+	_heading(parent, title)
+	for info: Dictionary in definitions:
+		if info.get("is_range", false):
+			_stat_row(parent, info, base.damage_min, effective.damage_min, base.damage_max, effective.damage_max)
+		else:
+			_stat_row(parent, info, base.get(info.key, 0.0), effective.get(info.key, 0.0))
+
+## Use the same units, precision and favorable direction on both pages.
+func _stat_row(parent: VBoxContainer, info: Dictionary, base: float, effective: float, base_max: float = 0.0, effective_max: float = 0.0) -> void:
+	var pattern: String = info.format
+	var before: String
+	var after: String
+	if info.get("is_range", false):
+		before = pattern % [base, base_max]
+		after = pattern % [effective, effective_max]
+	else:
+		var factor: float = 100.0 if info.get("is_percent", false) else 1.0
+		if info.get("is_radians", false):
+			factor = 180.0 / PI
+		before = pattern % (base * factor)
+		after = pattern % (effective * factor)
+	var tint: Color = COLOR_BASE
+	var changed: bool = before != after
+	if changed and not is_equal_approx(base + base_max, effective + effective_max):
+		var better: bool = (effective + effective_max > base + base_max) != bool(info.get("invert", false))
+		tint = COLOR_NET_POSITIVE if better else COLOR_NET_NEGATIVE
+	var height: int = 32
+	if parent != stat_container:
+		height = 27
+	elif beam_tabs[0].visible:
+		height = 28
+	elif _view == View.WEAPONS:
+		height = 30 if _collected_weapon_stats[_mount].type == "drone_bay" else 39
+	var row: HBoxContainer = _row(parent, height)
+	var key: Label = BridgeSurface.text_cell(row, info.name, 21, VectorCanvas.SOFT)
+	key.size_flags_horizontal = SIZE_EXPAND_FILL
+	var old: Label = BridgeSurface.text_cell(row, before, 21, FoundrySurface.MUTED)
+	old.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var symbol: Label = BridgeSurface.text_cell(row, "→" if changed else "·", 20, FoundrySurface.MUTED)
+	symbol.custom_minimum_size.x = 28
+	symbol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var current: Label = BridgeSurface.text_cell(row, after, 21, tint, true)
+	current.custom_minimum_size.x = 88
+	current.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_rule(parent)
 
 func _get_base_value(stat_id: int) -> float:
 	if _ship == null:
 		return 0.0
-	
+
 	match stat_id:
 		Stat.MAX_HULL: return _ship.max_hull
 		Stat.MAX_SHIELD: return _ship.max_shield
@@ -342,7 +531,7 @@ func _get_base_value(stat_id: int) -> float:
 func _get_net_value(stat_id: int) -> float:
 	if _ship == null:
 		return 0.0
-	
+
 	match stat_id:
 		Stat.MAX_HULL: return _ship.eff_max_hull
 		Stat.MAX_SHIELD: return _ship.eff_max_shield
@@ -376,218 +565,20 @@ func _get_net_value(stat_id: int) -> float:
 		Stat.PILOT_INGENUITY: return _ship.get_effective_pilot_ingenuity()
 	return 0.0
 
-# --- Weapon Stats Collection ---
-
-## Collected weapon stats for each turret. Populated by _rebuild_turret_sections().
-## Each entry is a Dictionary with:
-##   - weapon: WeaponDef (or null)
-##   - display_name: String
-##   - mount_index: int
-##   - base: Dictionary of base stat values from WeaponDef
-##   - effective: Dictionary of effective stat values from PlayerTurret
-var _collected_weapon_stats: Array[Dictionary] = []
-
+## One record per equipped mount, including identical weapons in different groups.
 func get_collected_weapon_stats() -> Array[Dictionary]:
-	"""Returns the collected weapon stats for external use (e.g., UI building)."""
 	return _collected_weapon_stats.duplicate()
 
-func _rebuild_turret_sections() -> void:
-	"""Collects weapon stats from all turrets on the player ship and builds UI."""
+func _collect_mounts() -> void:
 	_collected_weapon_stats.clear()
-	_turret_sections.clear()
-	
-	# Clear previous weapon UI nodes
-	for node in _weapon_ui_nodes:
-		if is_instance_valid(node):
-			node.queue_free()
-	_weapon_ui_nodes.clear()
-	
-	if _ship == null:
+	if _ship == null or _ship.hardpoint_manager == null:
 		return
-	
-	var hpm: TurretHardpointManager = _ship.hardpoint_manager
-	if hpm == null:
-		return
-	
-	var assemblies: Array[TurretAssembly] = hpm.get_turret_assemblies()
-	
-	# Add weapons header
-	if not assemblies.is_empty():
-		_add_weapons_header()
-	
-	for assembly in assemblies:
-		if assembly == null or not assembly.has_weapon():
+	for assembly: TurretAssembly in _ship.hardpoint_manager.get_turret_assemblies():
+		if assembly == null or not assembly.has_weapon() or assembly.turret == null:
 			continue
-		
-		var turret: PlayerTurret = assembly.turret
-		if turret == null:
-			continue
-		
-		var weapon: WeaponDef = turret.get_weapon()
-		if weapon == null:
-			continue
-		
-		var weapon_data: Dictionary = _collect_weapon_stats(weapon, turret, assembly.mount_index)
-		_collected_weapon_stats.append(weapon_data)
-		
-		# Build UI for this weapon
-		_add_weapon_section(weapon_data)
-
-		# Store reference for potential UI updates later
-		_turret_sections.append({
-			"assembly": assembly,
-			"turret": turret,
-			"weapon": weapon,
-			"data": weapon_data,
-		})
-
-func _add_weapons_header() -> void:
-	"""Adds a 'WEAPONS' category header."""
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
-	stat_container.add_child(spacer)
-	_weapon_ui_nodes.append(spacer)
-	
-	var header := Label.new()
-	header.text = "WEAPONS"
-	header.add_theme_font_size_override("font_size", 14)
-	header.add_theme_color_override("font_color", COLOR_HEADER)
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	stat_container.add_child(header)
-	_weapon_ui_nodes.append(header)
-
-func _add_weapon_section(weapon_data: Dictionary) -> void:
-	"""Adds UI elements for a single weapon's stats."""
-	var display_name: String = weapon_data["display_name"]
-	
-	# Weapon name sub-header
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 6)
-	stat_container.add_child(spacer)
-	_weapon_ui_nodes.append(spacer)
-	
-	var name_label := Label.new()
-	name_label.text = display_name
-	name_label.add_theme_font_size_override("font_size", 13)
-	name_label.add_theme_color_override("font_color", COLOR_WEAPON_NAME)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	stat_container.add_child(name_label)
-	_weapon_ui_nodes.append(name_label)
-	
-	if String(weapon_data.get("type", "standard")) == "drone_bay":
-		_add_weapon_stat_block("Bay", DRONE_BAY_STAT_INFO, weapon_data.get("bay_base", {}), weapon_data.get("bay_effective", {}))
-		_add_weapon_stat_block("Drone Weapon", DRONE_WEAPON_STAT_INFO, weapon_data.get("drone_weapon_base", {}), weapon_data.get("drone_weapon_effective", {}))
-		return
-
-	_add_weapon_stat_block("", TURRET_STAT_INFO, weapon_data.get("base", {}), weapon_data.get("effective", {}))
-	if bool(weapon_data.get("has_channel", false)):
-		_add_weapon_stat_block("Channel", CHANNEL_STAT_INFO, weapon_data.get("channel_base", {}), weapon_data.get("channel_effective", {}))
-	if bool(weapon_data.get("has_ramp", false)):
-		_add_weapon_stat_block("Ramp", RAMP_STAT_INFO, weapon_data.get("ramp_base", {}), weapon_data.get("ramp_effective", {}))
-
-func _add_weapon_stat_block(title: String, stat_info: Array[Dictionary], base: Dictionary, effective: Dictionary) -> void:
-	if title != "":
-		var block_label: Label = Label.new()
-		block_label.text = "  " + title
-		block_label.add_theme_font_size_override("font_size", 12)
-		block_label.add_theme_color_override("font_color", COLOR_HEADER)
-		block_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		stat_container.add_child(block_label)
-		_weapon_ui_nodes.append(block_label)
-
-	for info in stat_info:
-		var row: HBoxContainer = _create_weapon_stat_row(info, base, effective)
-		stat_container.add_child(row)
-		_weapon_ui_nodes.append(row)
-
-func _create_weapon_stat_row(info: Dictionary, base: Dictionary, effective: Dictionary) -> HBoxContainer:
-	"""Creates a single stat row for weapon stats."""
-	var key: String = info["key"]
-	var stat_name: String = info["name"]
-	var format_str: String = info.get("format", "%.1f")
-	var is_percent: bool = info.get("is_percent", false)
-	var is_range: bool = info.get("is_range", false)
-	var invert: bool = info.get("invert", false)
-	
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	
-	# Stat name label (indented)
-	var name_label := Label.new()
-	name_label.text = "  " + stat_name
-	name_label.add_theme_font_size_override("font_size", 12)
-	name_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.custom_minimum_size = Vector2(120, 0)
-	row.add_child(name_label)
-	
-	# Get base and effective values
-	var base_val_1: float = 0.0
-	var base_val_2: float = 0.0
-	var eff_val_1: float = 0.0
-	var eff_val_2: float = 0.0
-	
-	if is_range:
-		# Damage range uses min/max
-		base_val_1 = base.get("damage_min", 0.0)
-		base_val_2 = base.get("damage_max", 0.0)
-		eff_val_1 = effective.get("damage_min", 0.0)
-		eff_val_2 = effective.get("damage_max", 0.0)
-	else:
-		base_val_1 = base.get(key, 0.0)
-		eff_val_1 = effective.get(key, 0.0)
-	
-	# Apply percent conversion
-	if is_percent:
-		base_val_1 *= 100.0
-		base_val_2 *= 100.0
-		eff_val_1 *= 100.0
-		eff_val_2 *= 100.0
-	
-	# Base value label
-	var base_label := Label.new()
-	base_label.add_theme_font_size_override("font_size", 12)
-	base_label.add_theme_color_override("font_color", COLOR_BASE)
-	base_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	base_label.custom_minimum_size = Vector2(70, 0)
-	if is_range:
-		base_label.text = format_str % [base_val_1, base_val_2]
-	else:
-		base_label.text = format_str % base_val_1
-	row.add_child(base_label)
-	
-	# Arrow separator
-	var arrow := Label.new()
-	arrow.text = " → "
-	arrow.add_theme_font_size_override("font_size", 12)
-	arrow.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
-	row.add_child(arrow)
-	
-	# Net value label
-	var net_label := Label.new()
-	net_label.add_theme_font_size_override("font_size", 12)
-	net_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	net_label.custom_minimum_size = Vector2(70, 0)
-	if is_range:
-		net_label.text = format_str % [eff_val_1, eff_val_2]
-	else:
-		net_label.text = format_str % eff_val_1
-	
-	# Determine color based on buff/debuff
-	var color: Color = COLOR_BASE
-	var base_compare: float = base_val_1 if not is_range else (base_val_1 + base_val_2)
-	var eff_compare: float = eff_val_1 if not is_range else (eff_val_1 + eff_val_2)
-	
-	if not is_equal_approx(base_compare, eff_compare):
-		var is_buff: bool = eff_compare > base_compare
-		if invert:
-			is_buff = not is_buff
-		color = COLOR_NET_POSITIVE if is_buff else COLOR_NET_NEGATIVE
-	
-	net_label.add_theme_color_override("font_color", color)
-	row.add_child(net_label)
-	
-	return row
+		var weapon: WeaponDef = assembly.turret.get_weapon()
+		if weapon != null:
+			_collected_weapon_stats.append(_collect_weapon_stats(weapon, assembly.turret, assembly.mount_index))
 
 func _collect_weapon_stats(weapon: WeaponDef, turret: PlayerTurret, mount_index: int) -> Dictionary:
 	"""Collects base and effective stats for a single weapon/turret pair."""
@@ -608,7 +599,7 @@ func _collect_weapon_stats(weapon: WeaponDef, turret: PlayerTurret, mount_index:
 	var effective_stats: Dictionary = _get_turret_effective_stats(turret)
 	var has_channel: bool = weapon.uses_channel_stats()
 	var has_ramp: bool = weapon.uses_ramp_stats()
-	
+
 	return {
 		"weapon": weapon,
 		"type": "standard",

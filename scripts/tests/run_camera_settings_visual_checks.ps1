@@ -40,18 +40,11 @@ $errorPath = Join-Path $validationRoot 'camera_settings_visual_checks.stderr.log
 # Keep the render window off the desktop and the launcher console hidden.
 $arguments = @('--path', ('"' + $validationRoot + '"'), '--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan', '--resolution', '1280x720', '--position', '-32000,-32000', '--disable-vsync', '--max-fps', '240', '--scene', 'res://scripts/tests/camera_settings_visual_checks.tscn', '--', ('"--output=' + $OutputDirectory + '"'))
 
-$process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $logPath -RedirectStandardError $errorPath
-# Retain the process handle before it exits so Windows PowerShell can read its
-# actual exit code after WaitForExit, including very short successful runs.
-$processHandle = $process.Handle
-if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-    Stop-Process -Id $process.Id
-    throw "Rendered camera settings validation exceeded $TimeoutSeconds seconds. Logs: $validationRoot"
-}
-$process.WaitForExit()
+$checkExit = & "$PSScriptRoot\invoke_godot_check.ps1" -GodotExe $GodotExe -Arguments $arguments `
+    -LogPath $logPath -ErrorPath $errorPath -TimeoutSeconds $TimeoutSeconds
 Get-Content -LiteralPath $logPath
 Get-Content -LiteralPath $errorPath
-if ($process.ExitCode -ne 0) { throw "Rendered camera settings checks failed. Logs: $validationRoot" }
+if ($checkExit -ne 0) { throw "Rendered camera settings checks failed. Logs: $validationRoot" }
 if (Select-String -LiteralPath @($logPath, $errorPath) -Pattern 'SCRIPT ERROR:|ERROR:|WARNING:|leaked' -Quiet) {
     throw 'Rendered camera settings checks emitted an engine error, warning, or leak.'
 }

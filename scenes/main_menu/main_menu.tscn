@@ -12,9 +12,17 @@
 [ext_resource type="Script" uid="uid://bp86upa6vqbpe" path="res://scripts/main_menu/high_score_container.gd" id="score"]
 [ext_resource type="PackedScene" uid="uid://cx03u4eql62kw" path="res://scenes/main_menu/upgrades_panel.tscn" id="upgrades"]
 [ext_resource type="PackedScene" path="res://scenes/settings/camera_settings_panel.tscn" id="camera_settings"]
+[ext_resource type="PackedScene" path="res://scenes/settings/options_panel.tscn" id="options"]
 [ext_resource type="Script" path="res://scripts/main_menu/enemy_information_grid.gd" id="enemy_information"]
 [ext_resource type="Script" path="res://scripts/main_menu/unlock_information_grid.gd" id="unlock_information"]
 [ext_resource type="PackedScene" path="res://scenes/main_menu/information_details_view.tscn" id="information_details"]
+[ext_resource type="Script" uid="uid://sh2jgurigx4b" path="res://scripts/hud/bevel_button.gd" id="bevel_button"]
+
+[sub_resource type="Gradient" id="header_fade"]
+colors = PackedColorArray(0.26, 0.46, 0.49, 0.6, 0.22, 0.4, 0.45, 0.23)
+
+[sub_resource type="GradientTexture1D" id="header_rule"]
+gradient = SubResource("header_fade")
 
 [sub_resource type="StyleBoxFlat" id="disabled"]
 content_margin_left = 14.0
@@ -497,7 +505,7 @@ layout_mode = 2
 [node name="Settings" type="Button" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsContainer" unique_id=1974880710]
 custom_minimum_size = Vector2(334, 43)
 layout_mode = 2
-text = "SETTINGS"
+text = "OPTIONS"
 alignment = 0
 
 [node name="ExitContainer" type="CenterContainer" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer" unique_id=752668325]
@@ -509,38 +517,7 @@ layout_mode = 2
 text = "EXIT"
 alignment = 0
 
-[node name="SettingsControls" type="VBoxContainer" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer" unique_id=2068909219]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="VolumeLabel" type="Label" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls" unique_id=1532017471]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "MASTER VOLUME   100%"
-
-[node name="MasterVolume" type="HSlider" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls" unique_id=191010316]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-value = 100.0
-
-[node name="Fullscreen" type="CheckButton" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls" unique_id=879001718]
-custom_minimum_size = Vector2(0, 43)
-layout_mode = 2
-text = "Fullscreen"
-
-[node name="Motion" type="CheckButton" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls" unique_id=348372160]
-custom_minimum_size = Vector2(0, 43)
-layout_mode = 2
-tooltip_text = "Animate pilot idles, ship rotation and lift transitions. Turn off for instant loadout changes."
-button_pressed = true
-text = "Animate hangar"
-
-[node name="CameraSettings" type="Button" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer/SettingsControls"]
-custom_minimum_size = Vector2(0, 43)
-layout_mode = 2
-text = "FLIGHT CAMERA"
-alignment = 0
+[node name="SettingsControls" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer" unique_id=2068909219 instance=ExtResource("options")]
 
 [node name="ControlsHelp" type="Label" parent="CenterContainer/MainMenuContainer/ButtonPanel/ButtonMargins/ButtonsContainer" unique_id=743474472]
 visible = false
@@ -638,6 +615,7 @@ theme_override_constants/separation = 14
 
 [node name="Header" type="HBoxContainer" parent="EnemyInformationPanel/Margin/Content"]
 layout_mode = 2
+theme_override_constants/separation = 16
 
 [node name="Back" type="Button" parent="EnemyInformationPanel/Margin/Content/Header"]
 visible = false
@@ -645,25 +623,34 @@ custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Back to grid"
-theme_override_font_sizes/font_size = 30
-text = "←"
-flat = true
+accessibility_name = "Back to grid"
+script = ExtResource("bevel_button")
 
 [node name="Title" type="Label" parent="EnemyInformationPanel/Margin/Content/Header"]
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 0.85, 0.88, 1)
 theme_override_fonts/font = ExtResource("display")
 theme_override_font_sizes/font_size = 21
 text = "ENEMIES"
 vertical_alignment = 1
 
-[node name="Close" type="Button" parent="EnemyInformationPanel/Margin/Content/Header"]
-custom_minimum_size = Vector2(75, 75)
+[node name="Rule" type="TextureRect" parent="EnemyInformationPanel/Margin/Content/Header"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("header_rule")
+expand_mode = 1
+
+[node name="Close" type="Button" parent="EnemyInformationPanel/Margin/Content/Header"]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
 tooltip_text = "Close enemy information"
-text = "×"
-flat = true
+accessibility_name = "Close information"
+script = ExtResource("bevel_button")
+is_close = true
 
 [node name="Legend" type="Label" parent="EnemyInformationPanel/Margin/Content"]
 layout_mode = 2
@@ -752,6 +739,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 
 [node name="MenuMusic" type="AudioStreamPlayer" parent="." unique_id=1258775974]
+bus = &"Music"
 stream = ExtResource("music")
 
 [node name="VersionContainer" type="PanelContainer" parent="." unique_id=1871862362]

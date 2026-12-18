@@ -4,6 +4,7 @@ extends Node3D
 
 @onready var menu: Control = $MainMenuOverlay
 @onready var hud: CanvasLayer = $HUD
+@onready var run_music: RunMusicDirector = $RunMusicDirector
 @onready var stage_root: Node3D = $StageRoot
 @onready var world_environment_node: WorldEnvironment = $StageRoot/WorldEnvironment
 @onready var star: DirectionalLight3D = $StageRoot/Star
@@ -32,6 +33,12 @@ func _ready() -> void:
 		menu.selection_changed.connect(_on_menu_selection_changed)
 	_refresh_ship_from_selection(true)
 	_set_ship_run_visibility(false)
+	if PauseManager.restart_mode >= 0:
+		var practice: bool = PauseManager.restart_mode == RunDefinition.RunMode.PRACTICE
+		PauseManager.restart_mode = -1
+		# Give the new HUD and director the same startup frame as a menu launch.
+		await get_tree().process_frame
+		_start_run(menu.build_practice_run(practice))
 
 func _on_start_pressed() -> void:
 	var run_definition: RunDefinition = menu.build_practice_run(false)
@@ -47,6 +54,7 @@ func _start_run(run_definition: RunDefinition = null) -> void:
 	menu.visible = false
 	hud.visible = true
 	get_tree().paused = false
+	run_music.start_run(run_definition)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_menu_selection_changed() -> void:

@@ -4,6 +4,7 @@ extends Node3D
 const SHIP_SCENE: PackedScene = preload("res://scenes/ship/ship.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const BOSS_DEF: BugBossDef = preload("res://content/data/enemies/bug_nestbreaker_matron_mk1.tres")
+const PRACTICE_DEF: BugBossDef = preload("res://content/data/enemies/bug_nestbreaker_matron_practice.tres")
 
 var _ship: Ship = null
 var _spawner: Spawner = null
@@ -80,12 +81,45 @@ func _spawn_boss(scaled: bool = false) -> NestbreakerMatron:
 	_bosses.append(boss)
 	return boss
 
+func _check_imago(boss: NestbreakerMatron) -> void:
+	_expect(PRACTICE_DEF.model_scene == BOSS_DEF.model_scene, "Practice and Campaign use the same Matron")
+	var shape: SphereShape3D = (boss.get_node("CollisionShape3D") as CollisionShape3D).shape as SphereShape3D
+	_expect(shape != null and is_equal_approx(shape.radius, 56.0), "Matron retains her 56 m targeting radius")
+	var model: Node3D = boss.get_visual_model_root()
+	var rig: BugSwimRig = model.get_parent() as BugSwimRig
+	_expect(rig != null and rig._swim.is_playing(), "Imago swims on the live boss")
+	if rig == null:
+		return
+	var movement: BossLocomotionProfile = BOSS_DEF.movement_def.locomotion_profile
+	_expect(rig.full_rate_range >= movement.preferred_distance + movement.distance_tolerance + 15.0,
+		"Matron keeps full-rate animation across her preferred range plus the chase camera offset")
+	var anatomy: Skeleton3D = model.get_node("Anatomy") as Skeleton3D
+	var poses: Dictionary[int, Transform3D] = {}
+	var legs: int = 0
+	rig._swim.seek(0.0, true)
+	for bone: int in anatomy.get_bone_count():
+		var part: String = anatomy.get_bone_name(bone)
+		if part.ends_with("_Femur"):
+			legs += 1
+		elif not (part.ends_with("_Ocellus") or part.ends_with("_ReapingHook")):
+			continue
+		poses[bone] = anatomy.get_bone_pose(bone)
+	_expect(legs == 28 and poses.size() == legs + 4, "Imago has 28 legs, two forewing eyes and two reaping hooks")
+	rig._swim.advance(0.31)
+	for bone: int in poses:
+		_expect(not poses[bone].is_equal_approx(anatomy.get_bone_pose(bone)),
+			"Imago moves %s independently of its parent" % anatomy.get_bone_name(bone))
+	var muzzle: Vector3 = Vector3(0.0, -4.0, -76.0)
+	_expect(boss.get_muzzle_socket().position == muzzle and boss._weapon_sockets.size() == 1
+		and boss._weapon_sockets[0].position == muzzle and boss._weapon_sockets[0].weapon == BOSS_DEF.weapon,
+		"Swim motion leaves the Matron's muzzle and charge socket aligned")
+
 func _check_scaled_pipeline_and_phase() -> void:
 	var boss: NestbreakerMatron = _spawn_boss(true)
 	if boss == null:
 		return
+	_check_imago(boss)
 	_expect(is_equal_approx(boss.eff_max_hull, BOSS_DEF.max_hull * 1.5), "Matron hull inherits encounter scaling")
-	_expect(not boss._weapon_sockets.is_empty(), "Shipped Matron model exposes a configured boss weapon socket")
 	for socket: BossWeaponSocket in boss._weapon_sockets:
 		_expect(is_equal_approx(socket.eff_damage_min, socket.weapon.damage_min * 2.0), "Matron socket damage inherits encounter scaling")
 	_expect(BOSS_DEF.charge_windup_sec >= 1.8 and BOSS_DEF.recovery_sec >= 2.0, "Shipped charge warning and recovery leave readable escape windows")

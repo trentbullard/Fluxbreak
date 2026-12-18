@@ -73,7 +73,7 @@ func physics_process(delta: float) -> void:
 	_cooldown = max(0.0, _cooldown - delta)
 
 	_tick_slots(delta, controller)
-	_update_visual_charge()
+	_update_visual_charge(delta)
 
 func get_targeting_origin() -> Vector3:
 	return turret.global_position
@@ -128,6 +128,21 @@ func get_slot_charge_values() -> Array[float]:
 			continue
 		out.append(max(0.0, slot.charge_remaining))
 	return out
+
+## Read-only telemetry in stable bay order. Each slot owns its upgraded capacity.
+func get_slot_count() -> int:
+	return _drone_slots.size()
+
+func get_slot_charge_fraction(index: int) -> float:
+	var slot: DroneSlot = _drone_slots[index]
+	return clampf(slot.charge_remaining / maxf(0.01, slot.max_charge), 0.0, 1.0)
+
+func get_slot_state(index: int) -> int:
+	var slot: DroneSlot = _drone_slots[index]
+	# Recovery happens while docked; a returning drone is not charging yet.
+	if _is_slot_charging(slot):
+		return DRONE_STATE_CHARGING
+	return slot.state
 
 func _sync_slot_count() -> void:
 	var desired: int = _get_desired_drone_count()
@@ -450,8 +465,11 @@ func _spawn_drone(slot_index: int) -> DroneController:
 	if parent_node == null:
 		drone_controller.queue_free()
 		return null
+	# Trail takes its first world-space sample in _ready(), before add_child returns.
+	var spawn: Transform3D = _get_drone_spawn_transform()
+	var parent_3d: Node3D = parent_node as Node3D
+	drone_controller.transform = parent_3d.global_transform.affine_inverse() * spawn if parent_3d != null else spawn
 	parent_node.add_child(drone_controller)
-	drone_controller.global_transform = _get_drone_spawn_transform()
 	return drone_controller
 
 func _resolve_drone_parent() -> Node:
@@ -545,6 +563,10 @@ func _try_launch(slot: DroneSlot, target: Node3D) -> void:
 	slot.set_target(target)
 	_command_drone_launch(slot, target)
 	_cooldown = _get_launch_interval()
+	var sling: DroneBayVisualController = turret.visual_controller as DroneBayVisualController
+	if sling != null:
+		sling.launch()
+		slot.drone.show_rail_exit(turret.muzzle)
 
 func _begin_return(slot: DroneSlot) -> void:
 	if slot == null:
@@ -556,8 +578,12 @@ func _begin_return(slot: DroneSlot) -> void:
 	slot.set_target(null)
 	_command_drone_begin_return(slot)
 
-func _update_visual_charge() -> void:
+func _update_visual_charge(delta: float) -> void:
 	if turret == null or turret.visual_controller == null:
+		return
+	var sling: DroneBayVisualController = turret.visual_controller as DroneBayVisualController
+	if sling != null:
+		_advance_sling(sling, delta)
 		return
 	var interval: float = _get_launch_interval()
 	if interval <= 0.0:
@@ -565,6 +591,27 @@ func _update_visual_charge() -> void:
 		return
 	var charge_t: float = 1.0 - clamp(_cooldown / interval, 0.0, 1.0)
 	turret.visual_controller.set_charge(charge_t)
+
+# Forecast only full launches. A partial slot can still launch immediately on target acquisition.
+func _advance_sling(sling: DroneBayVisualController, delta: float) -> void:
+	var recovery: float = _get_charge_recovery_rate()
+	var remaining: float = INF
+	var next_index: int = -1
+	for slot: DroneSlot in _drone_slots:
+		if not _is_slot_grounded(slot):
+			continue
+		var wait_time: float = _cooldown
+		if slot.charge_remaining < slot.max_charge:
+			if recovery <= 0.0:
+				continue
+			wait_time = maxf(_cooldown, (slot.max_charge - slot.charge_remaining) / recovery)
+		# When several slots will be full at cooldown, launch order breaks the tie.
+		if wait_time < remaining:
+			remaining = wait_time
+			next_index = slot.slot_index
+			if remaining == _cooldown:
+				break
+	sling.advance(delta, self, remaining, next_index)
 
 func _first_launchable_slot() -> DroneSlot:
 	var partial: DroneSlot = null

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ShipAudioDef" format=3]
+
+[ext_resource type="Script" uid="uid://b83flflle0pmy" path="res://content/defs/ship_audio_def.gd" id="1_audio"]
+[ext_resource type="AudioStream" uid="uid://da55j16011fsf" path="res://assets/sounds/meridian/meridian_idle_loop.wav" id="2_idle"]
+[ext_resource type="AudioStream" uid="uid://c8af2wyn0w5fu" path="res://assets/sounds/meridian/meridian_forward_thrust_loop.wav" id="3_thrust"]
+[ext_resource type="Resource" path="res://content/data/audio/rcs_bursts.tres" id="4_rcs"]
+
+[resource]
+script = ExtResource("1_audio")
+idle_loop = ExtResource("2_idle")
+idle_volume_db = -3.0
+idle_unit_size = 18.5
+thrust_loop = ExtResource("3_thrust")
+thrust_volume_db = -4.0
+thrust_pitch_rise_semitones = 0.7
+thrust_unit_size = 14.5
+rcs_bank = ExtResource("4_rcs")
+rcs_unit_size = 12.0

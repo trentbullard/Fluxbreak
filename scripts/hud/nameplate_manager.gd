@@ -91,15 +91,12 @@ func _sync_targets() -> void:
 func _update_nameplate(ui: TargetNameplate, target: Node3D, distance_text: String) -> void:
 	if target is Enemy:
 		var enemy: Enemy = target as Enemy
-		var faction_name: String = enemy.get_faction_display_name().strip_edges()
-		if faction_name.is_empty():
-			faction_name = String(enemy.get_faction_id()).replace("_", " ").capitalize()
-		if faction_name.is_empty():
-			faction_name = "Unknown"
-		ui.show_combat(faction_name, enemy.display_name if not enemy.display_name.is_empty() else "Enemy", distance_text, enemy.hull, enemy.eff_max_hull, enemy.shield, enemy.eff_max_shield)
+		ui.show_combat(enemy.display_name if not enemy.display_name.is_empty() else "Enemy",
+			distance_text, enemy.hull, enemy.eff_max_hull, enemy.shield, enemy.eff_max_shield)
 	elif target is TargetObject:
 		var salvage: TargetObject = target as TargetObject
-		ui.show_combat("Neutral", salvage.display_name if not salvage.display_name.is_empty() else "Target", distance_text, salvage.hull, salvage.max_hull, salvage.shield, salvage.max_shield)
+		ui.show_combat(salvage.display_name if not salvage.display_name.is_empty() else "Target",
+			distance_text, salvage.hull, salvage.max_hull, salvage.shield, salvage.max_shield)
 	elif target is PoiInstance:
 		var poi: PoiInstance = target as PoiInstance
 		ui.show_auxiliary("%s [%s]\n%s" % [poi.display_name, _get_poi_type_tag(poi), distance_text], _poi_indicator_color(poi))

@@ -9,12 +9,14 @@ signal restart_requested
 signal menu_requested
 signal quit_requested
 
-const MUSIC_RELEASE_TIMEOUT_MS: int = 350
+const AUDIO_RELEASE_TIMEOUT_MS: int = 350
 
 var _quitting: bool = false
 var _was_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 var is_paused: bool = false
 var default_weapon: WeaponDef
+## One-shot launch intent, never a copy of a run mutated by route choices.
+var restart_mode: int = -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -84,10 +86,14 @@ func _on_resume_requested() -> void:
 	Input.set_mouse_mode(_was_mouse_mode)
 
 func _on_restart() -> void:
+	var current: RunDefinition = GameFlow.get_active_run_definition()
+	restart_mode = current.run_mode if current != null else -1
 	GameFlow.abandon_run()
 	get_tree().paused = false
 	is_paused = false
-	get_tree().reload_current_scene()
+	if get_tree().reload_current_scene() != OK:
+		restart_mode = -1
+		_on_menu()
 
 func _on_menu() -> void:
 	GameFlow.abandon_run()
@@ -102,12 +108,27 @@ func _on_quit() -> void:
 	_quitting = true
 	var tree: SceneTree = get_tree()
 	tree.root.gui_disable_input = true
+	var releasing: Array[WeakRef] = []
+	var ship: Ship = tree.get_first_node_in_group("player") as Ship
+	if ship != null:
+		releasing = ship.release_flight_audio()
+	if tree.current_scene != null:
+		var music: RunMusicDirector = tree.current_scene.get_node_or_null(^"RunMusicDirector") as RunMusicDirector
+		if music != null:
+			var run_voice: WeakRef = music.stop_music()
+			if run_voice != null:
+				releasing.append(run_voice)
 	var menu: CanvasItem = _get_main_menu()
 	if menu != null and menu.has_method(&"stop_menu_music"):
 		var playback: WeakRef = menu.call(&"stop_menu_music") as WeakRef
-		# stop() returns before the mixer drops its reference. Poll without
-		# retaining the voice, even while the menu has paused the scene tree.
-		var deadline: int = Time.get_ticks_msec() + MUSIC_RELEASE_TIMEOUT_MS
-		while playback != null and playback.get_ref() != null and Time.get_ticks_msec() < deadline:
-			await tree.process_frame
+		if playback != null:
+			releasing.append(playback)
+	await wait_for_audio_release(releasing)
 	tree.quit()
+
+## stop() returns before the mixer drops its references. All voices share
+## one deadline, even when quitting from pause with several jets active.
+func wait_for_audio_release(releasing: Array[WeakRef]) -> void:
+	var deadline: int = Time.get_ticks_msec() + AUDIO_RELEASE_TIMEOUT_MS
+	while releasing.any(func(voice: WeakRef) -> bool: return voice.get_ref() != null) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame

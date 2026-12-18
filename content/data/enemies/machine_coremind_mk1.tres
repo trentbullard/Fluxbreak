@@ -38,6 +38,7 @@ max_hull = 110.0
 max_shield = 50.0
 shield_regen = 4.0
 evasion = 0.08
+separation_radius = 112.583316
 thrust = 50.0
 weapon = SubResource("Resource_jlacu")
 model_scene = ExtResource("1_okvwc")

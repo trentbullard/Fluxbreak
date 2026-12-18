@@ -35,6 +35,20 @@ If other files are needed, ask with justifications.
 ## Repo Map (authoritative)
 - **Engine**: Godot 4.7.2; typed GDScript; autoload singletons in `project.godot`.
 
+## GPU capture coordination (Windows)
+- Run **one GPU-intensive capture at a time** across all agents, worktrees, and temporary projects on this PC. Godot movie recording (`--write-movie`), GPU preview and screenshot batches, and Blender viewport captures and GPU renders share the same slot, including offscreen and MCP jobs.
+- Run ad hoc captures through [invoke_gpu_capture.ps1](scripts/tools/invoke_gpu_capture.ps1). It waits for the shared Windows mutex `Global\Fluxbreak.GpuCapture`. Check for captures started outside the wrapper and let them finish; never interrupt another job to take the slot.
+- Keep the whole job inside the block. Use `-Wait` with `Start-Process`; for multi-call MCP captures, wrap the client through its last capture. Do not launch a detached worker or use the wrapper as a preflight check.
+- The repo's rendered Godot checks already take this lock via [invoke_godot_check.ps1](scripts/tests/invoke_godot_check.ps1). Run them directly, without wrapping a second PowerShell process. Headless checks can run concurrently.
+
+```powershell
+# From the repo root, with the capture arguments in $captureArgs:
+& .\scripts\tools\invoke_gpu_capture.ps1 {
+    & $env:GODOT_EXE @captureArgs
+    if ($LASTEXITCODE -ne 0) { throw "Godot capture failed ($LASTEXITCODE)." }
+}
+```
+
 ## Local Godot CLI (required for validation/builds)
 - Configure `GODOT_EXE` in the user environment to the local Godot console executable.
 - Keep repo config machine-agnostic: `.vscode/settings.json` should use `${env:GODOT_EXE}`.

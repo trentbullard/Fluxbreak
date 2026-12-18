@@ -118,8 +118,10 @@ func record_upgrade_purchase(upgrade_id: String, upgrade: Upgrade = null) -> voi
 	_purchased_upgrade_ids.append(id)
 	# Capture the choice's text once; repeated purchases remain separate entries.
 	var display_name: String = upgrade.display_name.strip_edges() if upgrade != null else ""
+	var family: String = upgrade.family_id.strip_edges().to_lower() if upgrade != null else ""
 	_purchased_upgrade_entries.append({
 		"id": id,
+		"family": family if not family.is_empty() else _extract_upgrade_family_from_id(id),
 		"name": display_name if display_name != "" else id.replace("_", " ").capitalize(),
 		"description": upgrade.descripton.strip_edges() if upgrade != null else "",
 	})

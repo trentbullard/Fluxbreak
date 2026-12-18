@@ -88,16 +88,30 @@ func _test_shipped_capitals() -> void:
 		for turret: EnemyTurret in enemy._controlled_turrets:
 			_check(not turret.is_physics_processing(), "%s cannot fire outside its controlled cadence" % enemy_def.id)
 		_check(enemy.get_visual_model_root() != null and enemy.get_muzzle_socket() != null, "%s keeps the model and muzzle contract" % enemy_def.id)
+		if enemy_def == CARRIER:
+			var turrets: Array[EnemyTurret] = enemy._controlled_turrets
+			_check(turrets.size() == 1 and turrets[0].get_shot_origin().is_equal_approx(enemy.to_global(Vector3(0.0, 9.0, -65.0))),
+				"Carrier point defense fires from its original centerline muzzle")
 		_check(enemy_def.behavior.retreat_range <= 300.0, "%s remains approachable with the starter weapon" % enemy_def.id)
 	_check(CRUISER.tier == 4 and CARRIER.tier == 5, "Cruiser and Carrier complete Merc tiers four and five")
 	_check(CRUISER.behavior.mode == MercBehaviorDef.Mode.CRUISER and CARRIER.behavior.mode == MercBehaviorDef.Mode.CARRIER, "Capital resources select distinct tactical roles")
 	_check(CARRIER.behavior.escort_child_def == CORVETTE, "Carrier launches the ordinary Merc Corvette")
+
+func _check_broadside_origin(cruiser: MercEnemy, attack: EnemyAttackTelegraph) -> void:
+	# In this level, side-on setup the near middle cannon points straight at the ship.
+	var toward_ship: Vector3 = cruiser.global_position.direction_to(_ship.global_position)
+	var middle: Vector3 = cruiser.global_position + toward_ship * 24.35 + Vector3.DOWN * 16.01
+	_check(cruiser._first_valid_turret().get_shot_origin().is_equal_approx(middle)
+		and attack.get_shot_origin().is_equal_approx(middle), "Broadside fires from the facing middle cannon")
+	_check(attack._locked_origin.is_equal_approx(middle) and is_instance_valid(attack._attack_field)
+		and attack._attack_field.global_position.is_equal_approx(middle), "Warning and hit volume begin at the firing cannon")
 
 func _test_cruiser_broadside() -> void:
 	var cruiser: MercEnemy = _spawn_enemy(CRUISER, Vector3(0.0, 0.0, 250.0))
 	if cruiser == null:
 		return
 	_ship.global_position = Vector3.ZERO
+	cruiser._face_broadside(1.0)
 	var turret: EnemyTurret = cruiser._first_valid_turret()
 	_set_test_weapon(turret, 10.0)
 	var hull_before: float = _ship.hull
@@ -108,6 +122,7 @@ func _test_cruiser_broadside() -> void:
 	_check(is_instance_valid(attack), "Cruiser starts a marked broadside in weapon range")
 	if not is_instance_valid(attack):
 		return
+	_check_broadside_origin(cruiser, attack)
 	var first_label: String = attack.get_attack_label()
 	_check(first_label.contains("BROADSIDE"), "Cruiser advertises its broadside rather than an unmarked special hit")
 	_check(is_equal_approx(hull_before, _ship.hull), "Starting a broadside warning deals no damage")
@@ -128,6 +143,7 @@ func _test_cruiser_broadside() -> void:
 		_check(is_instance_valid(attack), "Broadside round %d receives a fresh warning" % (round_index + 1))
 		if not is_instance_valid(attack):
 			continue
+		_check_broadside_origin(cruiser, attack)
 		_check(attack.get_attack_label() == first_label, "Every round in one volley uses the committed flank")
 		attack.set_physics_process(false)
 		_set_test_weapon(turret, 1000.0)
@@ -146,6 +162,7 @@ func _test_cruiser_broadside() -> void:
 	attack = cruiser._active_attack
 	_check(is_instance_valid(attack) and attack.get_attack_label() != first_label, "The next legal volley advertises its opposite broadside")
 	if is_instance_valid(attack):
+		_check_broadside_origin(cruiser, attack)
 		attack.set_physics_process(false)
 		var before_death: float = _ship.hull
 		cruiser.apply_damage(1000000.0)

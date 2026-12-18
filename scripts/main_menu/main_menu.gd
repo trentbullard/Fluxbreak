@@ -57,14 +57,11 @@ signal selection_changed
 @onready var _navigation_hint: Label = $NavigationHint
 @onready var _hangar_viewport: SubViewport = $HangarBackground/HangarViewport
 @onready var _hangar_preview: HangarPreview = $HangarBackground/HangarViewport/HangarPreview
-@onready var _master_volume: HSlider = _buttons.get_node("SettingsControls/MasterVolume")
-@onready var _volume_value: Label = _buttons.get_node("SettingsControls/VolumeLabel")
-@onready var _fullscreen: CheckButton = _buttons.get_node("SettingsControls/Fullscreen")
+@onready var _options: OptionsPanel = _buttons.get_node("SettingsControls")
 @onready var _motion: CheckButton = _buttons.get_node("SettingsControls/Motion")
 @onready var _camera_settings_button: Button = _buttons.get_node("SettingsControls/CameraSettings")
 @onready var _camera_settings_panel: CameraSettingsPanel = $CameraSettingsPanel
 
-const MENU_SETTINGS_PATH: String = "user://menu_settings.cfg"
 const REFERENCE_PAGES: Array[StringName] = [&"enemies", &"weapons", &"ships", &"pilots"]
 const INFORMATION_ROWS: Array[String] = ["EnemiesContainer", "WeaponsContainer", "ShipsContainer", "PilotsContainer", "BackContainer"]
 const PAGE_ROWS: Dictionary = {
@@ -76,7 +73,7 @@ const PAGE_ROWS: Dictionary = {
 	&"pilots": INFORMATION_ROWS,
 	&"play": ["LoadoutSummary", "ChangeLoadoutContainer", "PracticeContainer", "FactionContainer", "FactionSummary", "MercPracticeContainer", "BackContainer"],
 	&"hangar": ["PilotContainer", "ShipContainer", "WeaponContainer", "HangarDetails", "ContinueContainer", "BackContainer"],
-	&"settings": ["SettingsControls", "ControlsHelp", "BackContainer"],
+	&"settings": ["SettingsControls"],
 }
 
 var _available_pilots: Array[PilotDef] = []
@@ -107,13 +104,11 @@ func _ready() -> void:
 	_continue_button.pressed.connect(show_page.bind(&"play"))
 	_back_button.pressed.connect(_go_back)
 	selection_changed.connect(_refresh_loadout_view)
-	resized.connect(_update_responsive_layout)
+	get_viewport().size_changed.connect(_update_responsive_layout)
 	_center_container.minimum_size_changed.connect(_queue_responsive_layout)
-	_load_menu_settings()
-	_master_volume.value_changed.connect(_on_master_volume_changed)
-	_fullscreen.toggled.connect(_on_fullscreen_toggled)
-	_motion.toggled.connect(_save_menu_settings.unbind(1))
-	_motion.toggled.connect(_refresh_hangar.unbind(1))
+	_options.closed.connect(_on_options_closed)
+	_options.motion_changed.connect(_refresh_hangar)
+	_options.camera_panel = _camera_settings_panel
 	_camera_settings_button.pressed.connect(open_camera_settings)
 	_camera_settings_panel.closed.connect(_on_camera_settings_closed)
 	visibility_changed.connect(_on_visibility_changed)
@@ -129,7 +124,6 @@ func _ready() -> void:
 	weapon_picker.item_selected.connect(_on_weapon_selected)
 	faction_picker.item_selected.connect(_on_faction_selected)
 	_set_version_label()
-	_style_information_panel_close()
 	_set_focus_modes()
 	_refresh_practice_faction_picker()
 	_refresh_pilot_picker()
@@ -139,18 +133,6 @@ func _ready() -> void:
 	if visible and _has_connected_controller():
 		call_deferred("_focus_default_control")
 	_upgrades_panel.closed.connect(_on_upgrades_panel_closed)
-
-func _style_information_panel_close() -> void:
-	var reference: Button = _upgrades_panel.btn_close
-	_information_panel_close.flat = reference.flat
-	_information_panel_close.custom_minimum_size = reference.size
-	_information_panel_close.add_theme_font_override("font", reference.get_theme_font("font"))
-	_information_panel_close.add_theme_font_size_override("font_size", reference.get_theme_font_size("font_size"))
-	# Use the meta panel's resolved appearance, including hover and focus states.
-	for style_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		_information_panel_close.add_theme_stylebox_override(style_name, reference.get_theme_stylebox(style_name))
-	for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_outline_color"]:
-		_information_panel_close.add_theme_color_override(color_name, reference.get_theme_color(color_name))
 
 func _set_version_label() -> void:
 	var configured_version: String = str(ProjectSettings.get_setting("application/config/version", ""))
@@ -185,12 +167,23 @@ func _on_visibility_changed() -> void:
 		stop_menu_music()
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _upgrades_panel.visible or _camera_settings_panel.visible or _options.visible:
 		return
-	if _upgrades_panel.visible or _camera_settings_panel.visible:
-		return
-	if _current_page == &"settings" and _handle_settings_key(event):
-		get_viewport().set_input_as_handled()
+	# ui_accept / ui_up / ui_down are gamepad-only. Keep Home reachable
+	# from a keyboard without adding flight keys to the global UI map.
+	var key_event: InputEventKey = event as InputEventKey
+	if _current_page == &"home" and key_event != null and key_event.pressed:
+		var key: Key = key_event.physical_keycode if key_event.physical_keycode != KEY_NONE else key_event.keycode
+		var focused: Button = get_viewport().gui_get_focus_owner() as Button
+		var controls: Array[Control] = _get_page_controls()
+		if key in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
+			var step: int = -1 if key in [KEY_UP, KEY_W] else 1
+			var index: int = controls.find(focused)
+			controls[posmod(index + step, controls.size()) if index >= 0 else 0].grab_focus()
+			get_viewport().set_input_as_handled()
+		elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and focused in controls and not focused.disabled and not key_event.echo:
+			get_viewport().set_input_as_handled()
+			focused.pressed.emit()
 		return
 	if not _is_controller_event(event):
 		return
@@ -198,38 +191,8 @@ func _input(event: InputEvent) -> void:
 		return
 	call_deferred("_focus_default_control")
 
-func _handle_settings_key(event: InputEvent) -> bool:
-	var key_event: InputEventKey = event as InputEventKey
-	if key_event == null or not key_event.pressed:
-		return false
-	var key: Key = key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	if key == KEY_UP or key == KEY_DOWN or key == KEY_TAB:
-		var controls: Array[Control] = _get_page_controls()
-		var index: int = controls.find(focused)
-		var backwards: bool = key == KEY_UP or (key == KEY_TAB and key_event.shift_pressed)
-		index = posmod(index + (-1 if backwards else 1), controls.size())
-		controls[index].grab_focus()
-		return true
-	if key == KEY_LEFT or key == KEY_RIGHT:
-		var slider: HSlider = focused as HSlider
-		if slider != null:
-			slider.value += slider.step * (-1.0 if key == KEY_LEFT else 1.0)
-		return true
-	if key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
-		var button: Button = focused as Button
-		if button != null and not key_event.echo:
-			if button.toggle_mode:
-				button.button_pressed = not button.button_pressed
-			button.pressed.emit()
-		return true
-	if key == KEY_ESCAPE and not key_event.echo:
-		show_page(&"home")
-		return true
-	return false
-
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _upgrades_panel.visible or _camera_settings_panel.visible:
+	if not visible or _upgrades_panel.visible or _camera_settings_panel.visible or _options.visible:
 		return
 	if event.is_action_pressed("ui_cancel") and not event.is_echo() and _current_page != &"home":
 		_go_back()
@@ -351,8 +314,9 @@ func show_page(page: StringName) -> void:
 			_section_title.text = "HANGAR / LOADOUT"
 			_section_description.text = "Choose a pilot, hull and starting weapon. Build the rest out there."
 		&"settings":
-			_section_title.text = "SETTINGS"
-			_section_description.text = "Display, audio, flight camera and hangar motion."
+			_section_title.text = "OPTIONS"
+			_section_description.text = ""
+			_options.open_panel()
 		&"information", &"enemies", &"weapons", &"ships", &"pilots":
 			_section_title.text = "INFORMATION"
 			_section_description.text = "Enemies, weapons, ships and pilots."
@@ -415,7 +379,14 @@ func _queue_responsive_layout() -> void:
 func _update_responsive_layout() -> void:
 	if not is_node_ready():
 		return
-	var viewport_size: Vector2 = get_viewport_rect().size
+	# The smaller window presets still need the entire loadout column and
+	# Back button. Scale only this menu, not the flight HUD or mouse input.
+	var available: Vector2 = get_viewport_rect().size
+	var fit: float = clampf(minf(available.x / 1280.0, available.y / 720.0), 0.01, 1.0)
+	var viewport_size: Vector2 = (available / fit).round()
+	scale = Vector2.ONE * fit
+	offset_right = viewport_size.x - available.x
+	offset_bottom = viewport_size.y - available.y
 	var panel_width: float = clampf(viewport_size.x * 0.36, 390.0, 510.0)
 	var margin: float = clampf(viewport_size.x * 0.04, 24.0, 72.0)
 	var column: Control = _center_container.get_node("MainMenuContainer") as Control
@@ -437,7 +408,7 @@ func _get_page_controls() -> Array[Control]:
 		&"hangar":
 			return [pilot_picker, ship_picker, weapon_picker, _continue_button, _back_button]
 		&"settings":
-			return [_master_volume, _fullscreen, _motion, _camera_settings_button, _back_button]
+			return [_options.master]
 		&"information":
 			return [_enemies_button, _weapons_button, _ships_button, _pilots_button, _back_button]
 		&"enemies", &"weapons", &"ships", &"pilots":
@@ -485,37 +456,6 @@ func _wire_page_focus() -> void:
 		var first: Button = entries.front() if not entries.is_empty() else _information_panel_close
 		for control: Control in controls:
 			control.focus_neighbor_right = control.get_path_to(first)
-
-func _load_menu_settings() -> void:
-	var config: ConfigFile = ConfigFile.new()
-	config.load(MENU_SETTINGS_PATH)
-	var volume: float = clampf(float(config.get_value("audio", "master_volume", AudioServer.get_bus_volume_linear(0))), 0.0, 1.0)
-	_master_volume.set_value_no_signal(volume * 100.0)
-	_volume_value.text = "MASTER VOLUME   %d%%" % int(roundf(volume * 100.0))
-	AudioServer.set_bus_volume_linear(0, volume)
-	var fullscreen: bool = bool(config.get_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN))
-	_fullscreen.set_pressed_no_signal(fullscreen)
-	if DisplayServer.get_name() != "headless" and config.has_section_key("display", "fullscreen"):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
-	var animate: bool = bool(config.get_value("display", "hangar_motion", true))
-	_motion.set_pressed_no_signal(animate)
-
-func _save_menu_settings() -> void:
-	var config: ConfigFile = ConfigFile.new()
-	config.set_value("audio", "master_volume", _master_volume.value / 100.0)
-	config.set_value("display", "fullscreen", _fullscreen.button_pressed)
-	config.set_value("display", "hangar_motion", _motion.button_pressed)
-	config.save(MENU_SETTINGS_PATH)
-
-func _on_master_volume_changed(value: float) -> void:
-	AudioServer.set_bus_volume_linear(0, value / 100.0)
-	_volume_value.text = "MASTER VOLUME   %d%%" % int(roundf(value))
-	_save_menu_settings()
-
-func _on_fullscreen_toggled(enabled: bool) -> void:
-	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
-	_save_menu_settings()
 
 func _start_music() -> void:
 	music.volume_db = -80.0
@@ -608,6 +548,10 @@ func _update_practice_faction_summary() -> void:
 
 func _on_settings_pressed() -> void:
 	show_page(&"settings")
+
+func _on_options_closed() -> void:
+	show_page(&"home")
+	btn_settings.grab_focus.call_deferred()
 
 func open_camera_settings() -> void:
 	_camera_settings_panel.open_panel()
@@ -926,7 +870,7 @@ func _set_focus_modes() -> void:
 	btn_merc_practice.focus_mode = Control.FOCUS_ALL
 	btn_settings.focus_mode = Control.FOCUS_ALL
 	btn_exit.focus_mode = Control.FOCUS_ALL
-	for control: Control in [_play_button, _hangar_button, _information_button, _enemies_button, _weapons_button, _ships_button, _pilots_button, _information_panel_close, _information_details_back, _change_loadout, _continue_button, _back_button, _master_volume, _fullscreen, _motion, _camera_settings_button]:
+	for control: Control in [_play_button, _hangar_button, _information_button, _enemies_button, _weapons_button, _ships_button, _pilots_button, _information_panel_close, _information_details_back, _change_loadout, _continue_button, _back_button]:
 		control.focus_mode = Control.FOCUS_ALL
 
 func _focus_default_control() -> void:

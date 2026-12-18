@@ -69,6 +69,8 @@ class_name WeaponDef
 @export var status_effects: Array[StatusEffectDef] = []
 ## Audio played on fire; PlayerTurret randomizes pitch slightly.
 @export var shot_sound: AudioStream
+## Player turret shot level before distance attenuation.
+@export_range(-60.0, 6.0, 0.1, "suffix:dB") var shot_volume_db: float = 0.0
 
 func get_weapon_id() -> StringName:
 	var trimmed: String = weapon_id.strip_edges()

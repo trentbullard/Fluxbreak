@@ -39,16 +39,11 @@ if ($Rendered) {
 } else {
     $arguments = @('--headless', '--path', ('"' + $validationRoot + '"'), '--fixed-fps', '60', '--quit-after', '2400', '--scene', 'res://scripts/tests/nameplate_checks.tscn')
 }
-$process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $logPath -RedirectStandardError $errorPath
-$processHandle = $process.Handle
-if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-    Stop-Process -Id $process.Id
-    throw "Nameplate validation exceeded $TimeoutSeconds seconds. Logs: $validationRoot"
-}
-$process.WaitForExit()
+$checkExit = & "$PSScriptRoot\invoke_godot_check.ps1" -GodotExe $GodotExe -Arguments $arguments `
+    -LogPath $logPath -ErrorPath $errorPath -TimeoutSeconds $TimeoutSeconds
 Get-Content -LiteralPath $logPath
 Get-Content -LiteralPath $errorPath
-if ($process.ExitCode -ne 0) { throw "Nameplate checks failed. Logs: $validationRoot" }
+if ($checkExit -ne 0) { throw "Nameplate checks failed. Logs: $validationRoot" }
 if (Select-String -LiteralPath @($logPath, $errorPath) -Pattern 'SCRIPT ERROR:|ERROR:|WARNING:|leaked' -Quiet) {
     throw 'Nameplate checks emitted an engine error, warning, or leak.'
 }

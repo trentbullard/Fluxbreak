@@ -278,6 +278,14 @@ func _check_exhausted_pool() -> void:
 	_check(not service.refresh_stock(poi) and RunState.get_refresh_stock_remaining() == 3, "An exhausted offer pool cannot spend refresh charges")
 	_check(RunState.get_purchased_upgrade_ids().is_empty(), "Logistics tools never masquerade as purchased upgrades")
 
+func _accept_dialog(surface: FoundrySurface, action: String) -> void:
+	if surface.dialog != null:
+		for child: Node in surface.dialog.get_children():
+			if child is Button and (child as Button).text == action and not (child as Button).disabled:
+				(child as Button).pressed.emit()
+				return
+	_check(false, "Expected confirmation action: " + action)
+
 func _check_upgrade_ui() -> void:
 	RunState.start_run()
 	_menu = UPGRADE_MENU_SCENE.instantiate() as UpgradeMenu
@@ -289,34 +297,42 @@ func _check_upgrade_ui() -> void:
 	_menu.show_for_poi(poi)
 	await _wait_frames(4)
 	_check(_menu._refresh_stock_button.text == "Refresh Stock (3)" and not _menu._refresh_stock_button.disabled, "Refresh Stock shows remaining uses in parentheses")
-	_check(_menu._blacklist_buttons.size() == 3 and _menu._blacklist_buttons[0].text == "Blacklist (1)", "Every upgrade row has a Blacklist button with the shared allowance")
+	_check(_menu._blacklist_buttons.size() == 3 and _menu._ban_label.text == "Blacklist (1)" and _menu._blacklist_buttons[0].tooltip_text.contains("1 left"), "Every upgrade row has a Blacklist button with the shared allowance")
 	_check(_menu._buttons[0].disabled and not _menu._blacklist_buttons[0].disabled, "An unaffordable upgrade can still be blacklisted")
 	_check(_menu._weapon_separator.is_visible_in_tree() and _menu._weapon_separator.get_global_rect().position.y < _menu._buttons.back().get_global_rect().position.y, "A visible separator distinguishes upgrade tools from the weapon offer")
-	_check(_menu._refresh_stock_button.get_global_rect().end.x <= _menu._buttons[0].get_global_rect().position.x, "Refresh Stock sits to the left of the upgrade choices")
+	_check(_menu._refresh_stock_button.get_global_rect().position.y >= _menu._weapon_button.get_global_rect().end.y, "Refresh Stock sits in the footer below all the offers")
 	for index: int in range(_menu._blacklist_buttons.size()):
 		var button: Button = _menu._blacklist_buttons[index]
 		_check(button.get_global_rect().position.x >= _menu._buttons[index].get_global_rect().end.x and button.focus_mode == Control.FOCUS_ALL, "Blacklist sits to the right of its upgrade and accepts controller focus")
 	var weapon: WeaponDef = _menu._weapon_choice
 	_menu._refresh_stock_button.pressed.emit()
+	_accept_dialog(_menu._surface, "Refresh stock")
 	await _wait_frames(3)
 	_check(_menu.visible and get_tree().paused and _menu._refresh_stock_button.text == "Refresh Stock (2)" and _menu._weapon_choice == weapon, "The real refresh button updates its count, preserves the weapon and keeps the menu paused")
 	var selected: Upgrade = _menu._upgrade_choices[0]
 	_menu._blacklist_buttons[0].pressed.emit()
+	_check(not RunState.is_upgrade_family_blacklisted(selected.family_id), "Opening blacklist confirmation does not consume anything")
+	await _send_key(KEY_ESCAPE)
+	_check(_menu.visible and _menu._surface.dialog == null and RunState.get_blacklist_remaining() == 1, "Cancel returns to the same shop with the allowance intact")
+	_menu._blacklist_buttons[0].pressed.emit()
+	_accept_dialog(_menu._surface, "Blacklist family")
 	await _wait_frames(3)
 	_check(RunState.is_upgrade_family_blacklisted(selected.family_id) and _menu.visible, "The actual per-row Blacklist button excludes that family without purchasing or closing")
 	for button: Button in _menu._blacklist_buttons:
-		_check(button.text == "Blacklist (0)" and button.disabled, "Every Blacklist button updates and disables when the shared allowance is exhausted")
+		_check(_menu._ban_label.text == "Blacklist (0)" and button.tooltip_text.contains("0 left") and button.disabled, "Every Blacklist button updates and disables when the shared allowance is exhausted")
 	await _capture("logistics_upgrade_menu_720p.png")
 	_menu._refresh_stock_button.pressed.emit()
+	_accept_dialog(_menu._surface, "Refresh stock")
 	_menu._refresh_stock_button.pressed.emit()
+	_accept_dialog(_menu._surface, "Refresh stock")
 	await _wait_frames(3)
 	_check(_menu._refresh_stock_button.text == "Refresh Stock (0)" and _menu._refresh_stock_button.disabled, "Refresh Stock updates and disables at zero uses")
 	var before_close: PackedStringArray = PackedStringArray()
 	for upgrade: Upgrade in _menu._upgrade_choices:
 		before_close.append(upgrade.id)
 	var costs_before: Array[int] = _menu._upgrade_offer_costs.duplicate()
-	_menu.btn_close.pressed.emit()
-	await _wait_frames(2)
+	await _click_close(_menu.btn_close)
+	_check(not _menu.visible and not get_tree().paused and is_instance_valid(poi) and not poi.is_queued_for_deletion(), "The station X returns to flight without consuming the station")
 	_menu.show_for_poi(poi)
 	await _wait_frames(3)
 	var after_reopen: PackedStringArray = PackedStringArray()
@@ -351,10 +367,15 @@ func _check_dynamic_ui_and_navigation() -> void:
 	_check(get_viewport().gui_get_focus_owner() == menu._blacklist_buttons[0], "Tab follows the explicit upgrade-to-Blacklist focus order")
 	menu._refresh_stock_button.grab_focus()
 	await _send_joy(JOY_BUTTON_A)
+	_check(menu._surface.dialog != null and RunState.get_refresh_stock_remaining() == 3, "First controller press previews Refresh Stock")
+	await _send_joy(JOY_BUTTON_DPAD_RIGHT)
+	await _send_joy(JOY_BUTTON_A)
 	_check(RunState.get_refresh_stock_remaining() == 2 and menu.visible and get_tree().paused, "Controller Accept activates Refresh Stock without leaving the paused offer screen")
 	await _wait_frames(3)
 	await _capture("logistics_real_catalog_four_choices_720p.png")
-	menu.btn_close.pressed.emit()
+	menu.btn_close.grab_focus()
+	await _send_joy(JOY_BUTTON_A)
+	_check(not menu.visible and not get_tree().paused, "Controller activation of the station X returns to flight")
 	menu.queue_free()
 	await _wait_frames(3)
 
@@ -366,6 +387,10 @@ func _check_meta_ui() -> void:
 	add_child(panel)
 	panel.show_panel()
 	await _wait_frames(4)
+	await _check_foundry_layout(panel)
+	await _check_live_bonuses(panel)
+	panel._tabs[5].pressed.emit()
+	await _wait_frames(2)
 	var texts: PackedStringArray = PackedStringArray()
 	for label: Node in panel.find_children("*", "Label", true, false):
 		texts.append((label as Label).text.to_lower())
@@ -394,10 +419,167 @@ func _check_meta_ui() -> void:
 	var cost: int = _find_logistics("refresh_stock").get_tier_cost(1) + _find_logistics("blacklist").get_tier_cost(1)
 	panel._apply_btn.pressed.emit()
 	_check(GameFlow.get_logistics_level("refresh_stock") == 1 and GameFlow.get_logistics_level("blacklist") == 1 and GameFlow.flux_anchors == 10000 - cost and panel._apply_btn.disabled, "Actual Logistics row and Apply buttons purchase both allowances at the shared Flux Anchor balance")
-	panel.btn_close.pressed.emit()
+	panel.btn_close.grab_focus()
+	await _send_key(KEY_ENTER)
+	_check(not panel.visible and panel._surface.dialog == null, "Enter closes the hangar directly when nothing is staged")
 	panel.queue_free()
 	await _wait_frames(3)
 	_purchase_max()
+
+func _check_foundry_layout(panel: UpgradesPanel) -> void:
+	for dimensions: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 800)]:
+		get_tree().root.size = dimensions
+		await _wait_frames(4)
+		var viewport: Rect2 = get_viewport().get_visible_rect()
+		var corner: Rect2 = panel.btn_close.get_global_rect()
+		_check(viewport.encloses(corner) and corner.position.x > panel._surface._balance.get_global_rect().end.x, "Hangar Close clears the balance at " + str(dimensions))
+		var seen: int = 0
+		for i: int in range(panel._tabs.size()):
+			panel._tabs[i].pressed.emit()
+			await _wait_frames(2)
+			var end_x: float = 0
+			for row: Dictionary in panel._rows:
+				var card: FoundryCard = row.card
+				if not card.is_visible_in_tree():
+					continue
+				var bounds: Rect2 = card.get_global_rect()
+				_check(viewport.encloses(bounds) and bounds.position.x >= end_x, "Foundry cards fit side by side: " + card.title.text)
+				_check(card.title.get_line_count() <= 2 and card.title.get_visible_line_count() >= card.title.get_line_count(), "No clipped title: " + card.title.text)
+				_check(bounds.encloses(card.left.get_global_rect()) and bounds.encloses(card.right.get_global_rect()), "Tier controls stay in their card")
+				if not _output.is_empty():
+					_check(card._picture.texture.get_width() > 0, "Rendered artwork: " + card.title.text)
+				end_x = bounds.end.x
+				seen += 1
+			if dimensions.y == 720:
+				await _capture("foundry_%s.png" % FoundrySurface.TABS[i])
+		_check(seen == panel._rows.size(), "Every offered definition has one visible category")
+	get_tree().root.size = Vector2i(1280, 720)
+	await _wait_frames(3)
+	panel._tabs[0].pressed.emit()
+	var first: FoundryCard = panel._rows[0].card
+	first.inspect.grab_focus()
+	await _send_key(KEY_ENTER)
+	_check(panel._surface.dialog != null and panel._surface.dialog.is_ancestor_of(get_viewport().gui_get_focus_owner()), "Keyboard inspection takes focus")
+	var funds: int = GameFlow.flux_anchors
+	await _send_key(KEY_RIGHT)
+	await _send_key(KEY_ENTER)
+	_check(first.pending == first.owned - 1 and panel._pending_cost_label.text.contains("refund"), "The inspect dialog can stage a refund of an owned tier")
+	_check(GameFlow.flux_anchors == funds and GameFlow.get_meta_upgrade_level(META_ID) == first.owned, "A pending refund never credits the wallet or changes the save")
+	await _send_key(KEY_ESCAPE)
+	_check(panel.visible and panel._surface.dialog == null and first.inspect.has_focus(), "Escape dismisses only details and restores focus")
+	panel._reset_btn.pressed.emit()
+	first.right.pressed.emit()
+	panel._tabs[5].pressed.emit()
+	var supply: Button = panel._logistics_row_data[0].plus_btn
+	supply.pressed.emit()
+	panel._review.pressed.emit()
+	_check(_find_text(panel._surface.dialog, first.title.text) and _find_text(panel._surface.dialog, "Refresh Stock"), "Review spans permanent and logistics tabs")
+	await _capture("foundry_review.png")
+	_accept_dialog(panel._surface, "×")
+	_check(first.pending == first.owned and panel._surface.dialog != null and _find_text(panel._surface.dialog, "Refresh Stock"), "Remove one pending item without discarding the other tab")
+	_check(_review_bonuses(panel) == PackedStringArray(["Refreshes per run: installed 0, staged 1"]), "Removing the first row leaves only the other tab's comparison")
+	await _send_key(KEY_ESCAPE)
+	await _click_close(panel.btn_close)
+	_check(panel.visible and panel._surface.dialog != null and GameFlow.flux_anchors == funds, "Close previews discard without spending")
+	await _send_key(KEY_ESCAPE)
+	panel._reset_btn.pressed.emit()
+	_check(not panel._review.visible and GameFlow.flux_anchors == funds, "Reset clears all pending tabs")
+	panel._tabs[0].pressed.emit()
+	for index: int in range(4):
+		var card: FoundryCard = panel._rows[index].card
+		card.right.pressed.emit()
+	panel._tabs[5].pressed.emit()
+	supply.pressed.emit()
+	panel._review.pressed.emit()
+	_accept_dialog(panel._surface, "›")
+	_check(panel._surface.dialog != null and _find_text(panel._surface.dialog, "Refresh Stock"), "A fifth change is reachable on the next review page")
+	_accept_dialog(panel._surface, "×")
+	_check(panel._surface.dialog != null and _find_text(panel._surface.dialog, first.title.text), "Removing the last item on a page returns to the remaining changes")
+	await _send_joy(JOY_BUTTON_B)
+	await _send_joy(JOY_BUTTON_B)
+	_accept_dialog(panel._surface, "Discard")
+	_check(not panel.visible and GameFlow.flux_anchors == funds and GameFlow.get_meta_upgrade_level(META_ID) == first.owned, "Confirmed discard closes without purchasing staged tiers")
+	panel.show_panel()
+	await _wait_frames(2)
+
+func _review_bonuses(panel: UpgradesPanel) -> PackedStringArray:
+	var effects: PackedStringArray = PackedStringArray()
+	if panel._surface.dialog != null:
+		for child: Node in panel._surface.dialog.get_children():
+			var readout: VectorCanvas = child as VectorCanvas
+			if readout != null and readout.is_visible_in_tree():
+				effects.append(readout.accessibility_name)
+	return effects
+
+func _check_live_bonuses(panel: UpgradesPanel) -> void:
+	var cards: Dictionary[String, FoundryCard] = {}
+	for row: Dictionary in panel._rows:
+		cards[row.id] = row.card
+	var regen: FoundryCard = cards["redundant_shield_capacitors"]
+	var damage: FoundryCard = cards["ablative_response_network"]
+	var funds: int = GameFlow.flux_anchors
+	_check(regen.bonus_from.is_empty() and regen.bonus_to == "+15%" and regen.first_tier_hint, "An unowned upgrade previews tier one, not an installed benefit")
+	regen.right.pressed.emit()
+	_check(regen.bonus_from == "0%" and regen.bonus_to == "+15%" and not regen.first_tier_hint, "Buying from zero shows the actual installed value")
+	panel._apply_btn.pressed.emit()
+	_check(regen.bonus_from.is_empty() and regen.bonus_to == "+15%" and not regen.first_tier_hint, "Apply collapses the comparison to the installed bonus")
+	regen.right.pressed.emit()
+	_check(regen.bonus_from == "+15%" and regen.bonus_to == "+30%", "The second tier adds rather than compounds the bonus")
+	regen.right.pressed.emit()
+	damage.right.pressed.emit()
+	damage.right.pressed.emit()
+	_check(regen.bonus_from == "+15%" and regen.bonus_to == "+45%", "Repeated clicks leave the installed bonus fixed")
+	_check(damage.bonus_from == "0%" and damage.bonus_to == "−10%", "Damage reductions retain their negative sign")
+	_check(GameFlow.get_meta_upgrade_level("redundant_shield_capacitors") == 1, "Staging the third tier leaves the saved first tier alone")
+	await _wait_frames(3)
+	await _capture("foundry_staged_bonuses.png")
+	var hull: FoundryCard = cards[META_ID]
+	hull.left.pressed.emit()
+	panel._review.pressed.emit()
+	var mixed: PackedStringArray = _review_bonuses(panel)
+	_check(mixed.has("Max hull: installed +10%, staged 0%") and _find_text(panel._surface.dialog, "Refund"), "Review shows a full refund as zero instead of the first tier")
+	_check(mixed.has("Shield regen: installed +15%, staged +45%") and _find_text(panel._surface.dialog, "Cost"), "Review keeps the saved bonus fixed for multi-tier purchases")
+	_check(mixed.has("Damage taken: installed 0%, staged −10%"), "Negative effects keep their sign in review")
+	await _capture("foundry_review_mixed.png")
+	_accept_dialog(panel._surface, "×")
+	_check(_review_bonuses(panel).size() == 2 and hull.pending == hull.owned, "Removing a refund updates the review without spending")
+	_accept_dialog(panel._surface, "Back")
+	regen.left.pressed.emit()
+	_check(regen.bonus_from == "+15%" and regen.bonus_to == "+30%", "Minus backs out just one pending tier")
+	regen.right.grab_focus()
+	for step: int in range(regen.maximum - regen.pending):
+		regen.right.pressed.emit()
+	_check(regen.bonus_from == "+15%" and regen.bonus_to == "+75%" and regen.right.disabled, "The capped card still shows the full staged bonus")
+	_check(regen.inspect.has_focus(), "Reaching MAX keeps focus on the same upgrade, not the first card")
+	panel._reset_btn.pressed.emit()
+	_check(regen.bonus_from.is_empty() and regen.bonus_to == "+15%" and damage.first_tier_hint, "Reset restores both purchased and unowned readouts")
+	regen.left.grab_focus()
+	regen.left.pressed.emit()
+	_check(regen.bonus_from == "+15%" and regen.bonus_to == "0%" and not regen.first_tier_hint, "Full refund previews zero, not the first tier")
+	_check(regen.inspect.has_focus(), "Staging the last refund keeps focus on the same upgrade")
+	panel._apply_btn.pressed.emit()
+	_check(regen.first_tier_hint and GameFlow.flux_anchors == funds, "Refund restores the original wallet and first-tier preview")
+	for id: String in ["fire_group_capacity", "combat_ai_optimization", "auxiliary_bay_compartment", "drone_command_link", "refresh_stock"]:
+		cards[id].right.pressed.emit()
+	_check(cards["fire_group_capacity"].bonus_from == "1" and cards["fire_group_capacity"].bonus_to == "2", "Free group A counts once")
+	_check(cards["combat_ai_optimization"].bonus_to == "+5%", "A shared damage bonus does not add minimum and maximum modifiers together")
+	_check(cards["auxiliary_bay_compartment"].bonus_to == "+1", "Flat bonuses have no percent sign")
+	_check(cards["drone_command_link"].bonus_from == "Locked" and cards["drone_command_link"].bonus_to == "Unlocked", "A capability is an unlock, not a stat")
+	_check(cards["refresh_stock"].bonus_from == "0" and cards["refresh_stock"].bonus_to == "1", "Logistics compare per-run uses")
+	get_tree().root.size = Vector2i(960, 540)
+	panel._review.pressed.emit()
+	await _wait_frames(3)
+	var first_page: PackedStringArray = _review_bonuses(panel)
+	_check(first_page.size() == 4 and first_page.has("Fire groups: installed 1, staged 2"), "A full review page includes the free group in its comparison")
+	_check(first_page.has("Bay grouping: installed Locked, staged Unlocked") and first_page.has("Starting drones: installed 0, staged +1"), "Hidden tabs still report capability and flat changes")
+	_check(get_viewport().get_visible_rect().encloses(panel._surface.dialog.get_global_rect()), "Four comparison rows fit the smallest viewport")
+	await _capture("foundry_review_540p.png")
+	_accept_dialog(panel._surface, "›")
+	_check(_review_bonuses(panel) == PackedStringArray(["Refreshes per run: installed 0, staged 1"]), "Page two only shows its own per-run bonus")
+	_accept_dialog(panel._surface, "Back")
+	get_tree().root.size = Vector2i(1280, 720)
+	await _wait_frames(3)
+	panel._reset_btn.pressed.emit()
 
 func _find_logistics(id: String) -> LogisticsDef:
 	for item: LogisticsDef in GameFlow.get_all_logistics():
@@ -414,6 +596,21 @@ func _find_text(parent: Node, text: String) -> bool:
 func _wait_frames(count: int) -> void:
 	for frame: int in range(count):
 		await get_tree().process_frame
+
+func _click_close(button: Button) -> void:
+	var corner: BevelButton = button as BevelButton
+	_check(corner != null and corner.is_close and not corner.accessibility_name.is_empty(), "The upgrade header uses the labeled amber Bevel X")
+	var point: Vector2 = button.get_global_rect().get_center()
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = point
+	get_viewport().push_input(motion, true)
+	for down: bool in [true, false]:
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.position = point
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		get_viewport().push_input(click, true)
+	await _wait_frames(3)
 
 func _send_key(code: Key) -> void:
 	var event: InputEventKey = InputEventKey.new()

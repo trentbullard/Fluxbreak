@@ -2,6 +2,13 @@ extends RefCounted
 ## An optional hull-local rack of cosmetic jets. A marker's +Z points out
 ## along its exhaust. No marker names, physics bodies or cameras are required.
 
+## The first visible frame of a burn, after opposing demands have cancelled.
+signal port_fired(port: Marker3D)
+## The plume finished fading after all demands on this port ceased.
+signal port_released(port: Marker3D)
+## A hard reset is not a maneuver. Silence the rack without closing sounds.
+signal ports_reset()
+
 const PLUME: PackedScene = preload("res://scenes/vfx/rcs_plume.tscn")
 
 var _plumes: Array[MeshInstance3D] = []
@@ -102,10 +109,15 @@ func advance(delta: float, linear: Vector3, angular: Vector3) -> void:
 			continue
 		_levels[i] = level
 		var plume: MeshInstance3D = _plumes[i]
+		var igniting: bool = level > 0.0 and not plume.visible
 		plume.visible = level > 0.0
 		if plume.visible:
 			_active = true
 			plume.set_instance_shader_parameter(&"pulse", Vector2(level, _time + float(i) * 0.73))
+			if igniting:
+				port_fired.emit(plume.get_parent() as Marker3D)
+		else:
+			port_released.emit(plume.get_parent() as Marker3D)
 
 func reset() -> void:
 	if not _active:
@@ -114,3 +126,4 @@ func reset() -> void:
 		plume.visible = false
 	_levels.fill(0.0)
 	_active = false
+	ports_reset.emit()

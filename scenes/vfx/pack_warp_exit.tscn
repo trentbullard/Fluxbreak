@@ -78,6 +78,7 @@ scale_amount_min = 0.08
 scale_amount_max = 0.55
 
 [node name="Whoosh" type="AudioStreamPlayer3D" parent="." unique_id=1381549014]
+bus = &"Effects"
 stream = ExtResource("2_whoosh")
 unit_size = 20.0
 max_distance = 900.0

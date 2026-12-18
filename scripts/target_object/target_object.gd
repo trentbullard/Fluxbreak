@@ -33,7 +33,7 @@ var hull: float = 20.0
 var shield: float = 0.0
 var persist: bool = true
 
-func configure_target(d: TargetDef) -> void:
+func configure_target(d: TargetDef, model_scene: PackedScene = null) -> void:
 	if d == null:
 		return
 	def = d
@@ -62,15 +62,19 @@ func configure_target(d: TargetDef) -> void:
 	if lifetime > 0.0: persist = false
 	
 	# Visuals
-	var visual_root: Node3D = $VisualRoot
-	if d.model_scene != null:
-		# Replace the visual node (keeps physics/collider siblings intact)
-		if visual_root != null:
-			visual_root.queue_free()
-		var new_vis := d.model_scene.instantiate() as Node3D
-		new_vis.name = "VisualRoot"
-		add_child(new_vis)
-		visual_root = new_vis
+	var visual_root: Node3D = get_node_or_null("VisualRoot") as Node3D
+	if model_scene == null:
+		model_scene = d.model_scene
+	if model_scene != null:
+		var replacement: Node3D = model_scene.instantiate() as Node3D
+		if replacement != null:
+			# Release the name now so Godot doesn't rename the new VisualRoot.
+			if visual_root != null:
+				remove_child(visual_root)
+				visual_root.queue_free()
+			replacement.name = "VisualRoot"
+			add_child(replacement)
+			visual_root = replacement
 	
 	_apply_material_and_emission(visual_root, d)
 	

@@ -5,6 +5,7 @@ class_name Ship
 const JetStream = preload("res://scripts/vfx/jet_stream.gd")
 const Bluewake = preload("res://scripts/vfx/bluewake.gd")
 const RcsVisualController = preload("res://scripts/vfx/rcs_visual_controller.gd")
+const ShipFlightAudio = preload("res://scripts/ship/ship_flight_audio.gd")
 
 @export var loadout: ShipLoadoutDef
 @export var ship_override: ShipDef
@@ -154,6 +155,7 @@ var _runtime_thruster_particles: Array[GPUParticles3D] = []
 var _runtime_jets: Array[JetStream] = []
 var _runtime_bell: StandardMaterial3D
 var _rcs: RcsVisualController
+var _flight_audio: ShipFlightAudio
 var _rcs_linear: Vector3 = Vector3.ZERO
 var _rcs_angular: Vector3 = Vector3.ZERO
 var _active_ship_id: StringName = &""
@@ -395,7 +397,7 @@ func _apply_ship_def(def: ShipDef) -> void:
 		deg_to_rad(def.angular_accel_deg.x),
 		deg_to_rad(def.angular_accel_deg.y),
 		deg_to_rad(def.angular_accel_deg.z))
-	_apply_ship_visuals(def.visuals)
+	_apply_ship_visuals(def.visuals, def.flight_audio)
 
 # --- public api for upgrades/ui ---
 
@@ -427,6 +429,8 @@ func get_nanobots() -> int:
 func reset_for_stage_transition() -> void:
 	_strafe_input = 0.0
 	_reset_rcs()
+	if _flight_audio != null:
+		_flight_audio.stop()
 	for jet: JetStream in _runtime_jets:
 		jet.reset_wake()
 	clear_tether_slow(null, false)
@@ -470,8 +474,15 @@ func _physics_process(delta: float) -> void:
 		_try_use_hull_repair()
 
 	_update_translation()
+	var flight_active: bool = not _dead and not freeze and is_visible_in_tree()
+	var forward_vel: float = linear_velocity.dot(-transform.basis.z)
+	if _flight_audio != null:
+		if flight_active:
+			_flight_audio.advance(delta, _throttle_input, forward_vel / maxf(eff_max_speed_forward, 1.0))
+		else:
+			_flight_audio.stop()
 	if _rcs != null:
-		if _dead or freeze or sleeping or not is_visible_in_tree():
+		if not flight_active or sleeping:
 			_reset_rcs()
 		else:
 			_rcs.advance(delta, _rcs_linear, _rcs_angular)
@@ -487,7 +498,6 @@ func _physics_process(delta: float) -> void:
 			mat.emission_energy_multiplier = _emission_value
 
 	if not _runtime_thruster_particles.is_empty():
-		var forward_vel: float = linear_velocity.dot(-transform.basis.z)
 		var main_emit: bool = _thrusting and not _reversing
 		var particle_cap: float = max(eff_max_speed_forward * (eff_boost_mult if _boosting else 1.0), 1.0)
 		var ratio: float = clamp(max(forward_vel, 0.0) / particle_cap, 0.15, 1.0)
@@ -1069,23 +1079,38 @@ func _refresh_effective_stats() -> void:
 	eff_pilot_ingenuity = max(aggr.compute_for_context(Stat.PILOT_INGENUITY, _pilot_ingenuity, StatAggregator.Context.PLAYER), 0.0)
 	_update_shield_mesh_visibility()
 
-func _apply_ship_visuals(visuals: ShipVisualDef) -> void:
+func _apply_ship_visuals(visuals: ShipVisualDef, audio: ShipAudioDef = null) -> void:
 	_clear_runtime_visual_nodes()
 	_refresh_runtime_layout(visuals)
 	_sync_camera_from_visuals(visuals)
 	_build_runtime_model(visuals)
 	_build_runtime_anchor_markers(visuals)
+	if audio != null:
+		_flight_audio = ShipFlightAudio.new(audio, $Audio)
 	_build_runtime_thrusters(visuals)
 	var rack: Node3D = _resolve_layout_socket(^"RCS")
 	if rack != null:
 		_rcs = RcsVisualController.new(rack)
+		if _flight_audio != null:
+			_rcs.port_fired.connect(_flight_audio.fire_rcs)
+			_rcs.port_released.connect(_flight_audio.release_rcs)
+			_rcs.ports_reset.connect(_flight_audio.stop_rcs)
 	var shield_def: ShipShieldDef = visuals.shield if visuals != null else null
 	_build_runtime_shield_mesh(shield_def)
 	_configure_hardpoint_anchors(visuals)
 
+## Retire this hull's emitters on selection changes or application shutdown.
+func release_flight_audio() -> Array[WeakRef]:
+	if _flight_audio == null:
+		return []
+	var releasing: Array[WeakRef] = _flight_audio.clear()
+	_flight_audio = null
+	return releasing
+
 func _clear_runtime_visual_nodes() -> void:
 	_reset_rcs()
 	_rcs = null
+	release_flight_audio()
 	if shield_mesh != null:
 		shield_mesh.queue_free()
 	shield_mesh = null
@@ -1198,6 +1223,8 @@ func _configure_hardpoint_anchors(visuals: ShipVisualDef) -> void:
 func _build_runtime_thrusters(visuals: ShipVisualDef) -> void:
 	if visuals == null:
 		return
+	var outlet_sum: Vector3 = Vector3.ZERO
+	var outlet_count: int = 0
 	for thruster_def in visuals.thrusters:
 		if thruster_def == null:
 			continue
@@ -1209,6 +1236,9 @@ func _build_runtime_thrusters(visuals: ShipVisualDef) -> void:
 			push_warning("Ship thruster marker not found for '%s': %s" % [thruster_name, String(thruster_def.marker_path)])
 			continue
 		var particles_parent: Node3D = _resolve_thruster_particles_parent(socket, thruster_name)
+		if _flight_audio != null:
+			outlet_sum += _runtime_layout_root.to_local(particles_parent.global_position)
+			outlet_count += 1
 
 		if thruster_def.mesh != null:
 			var mesh_instance: MeshInstance3D = MeshInstance3D.new()
@@ -1259,6 +1289,10 @@ func _build_runtime_thrusters(visuals: ShipVisualDef) -> void:
 		particles.emitting = false
 		_apply_thruster_particles_visuals(particles, thruster_def)
 		_runtime_thruster_particles.append(particles)
+
+	# One source between the exhausts, following the visible hull as it banks.
+	if _flight_audio != null and outlet_count > 0:
+		_flight_audio.mount_thrust(_runtime_layout_root, outlet_sum / float(outlet_count))
 
 func _mount_bluewake(socket: Node3D, definition: ShipThrusterDef, profile: BluewakeProfile) -> void:
 	if _runtime_bell == null:
@@ -1449,6 +1483,8 @@ func _die() -> void:
 		return
 	_dead = true
 	_reset_rcs()
+	if _flight_audio != null:
+		_flight_audio.stop()
 	clear_tether_slow(null, false)
 	_switch_alarm(null)
 	if shield_low_alarm_audio != null and shield_low_alarm_audio.playing:

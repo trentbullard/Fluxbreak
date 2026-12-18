@@ -24,20 +24,27 @@ signal menu_closed
 @onready var btn_close: Button = $Close
 const FULL_WEAPON_MOUNTS_TEXT: String = "All weapon mounts occupied"
 
-var _root: Control
-var _dim: ColorRect
-var _container: VBoxContainer
-var _title_label: Label
+var _surface: FoundrySurface
 var _buttons: Array[Button] = []
 var _upgrade_buttons: Array[Button] = []
 var _blacklist_buttons: Array[Button] = []
-var _upgrade_rows: Array[HBoxContainer] = []
-var _upgrade_column: VBoxContainer
+var _cards: Array[FoundryCard] = []
 var _refresh_stock_button: Button
 var _weapon_button: Button
 var _weapon_separator: HSeparator
-var _weapon_section: VBoxContainer
+var _weapon_section: Panel
+var _weapon_title: Label
+var _weapon_art: TextureRect
+var _shortfall: Label
+var _rail: VectorCanvas
+var _mount_label: Label
+var _free_label: Label
+var _ban_label: Label
+var _leave: Button
 var _empty_upgrades_label: Label
+var _page: int = 0
+var _previous: Button
+var _next: Button
 var _current_poi: PoiInstance = null
 var _offer_service: UpgradeOfferService = UpgradeOfferService.new()
 
@@ -58,129 +65,88 @@ func _ready() -> void:
 	_build_ui()
 
 func _build_ui() -> void:
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_apply_menu_font_theme()
-	add_child(_root)
-
-	_dim = ColorRect.new()
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim.color = Color(0.0, 0.0, 0.0, 0.7)
-	_root.add_child(_dim)
-
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-	var panel: PanelContainer = PanelContainer.new()
-	center.add_child(panel)
-
-	if btn_close != null:
-		btn_close.reparent(_root)
-		btn_close.focus_mode = Control.FOCUS_ALL
-		btn_close.pressed.connect(_close_without_purchase)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 30)
-	margin.add_theme_constant_override("margin_right", 30)
-	margin.add_theme_constant_override("margin_top", 25)
-	margin.add_theme_constant_override("margin_bottom", 25)
-	panel.add_child(margin)
-
-	_container = VBoxContainer.new()
-	_container.add_theme_constant_override("separation", 16)
-	margin.add_child(_container)
-	_title_label = Label.new()
-	_title_label.text = "Choose an Upgrade or Weapon"
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 24)
-	_container.add_child(_title_label)
-	_container.add_child(HSeparator.new())
-
-	var upgrade_section: HBoxContainer = HBoxContainer.new()
-	upgrade_section.add_theme_constant_override("separation", 18)
-	_container.add_child(upgrade_section)
-	var refresh_column: CenterContainer = CenterContainer.new()
-	upgrade_section.add_child(refresh_column)
-	_refresh_stock_button = Button.new()
+	_surface = FoundrySurface.build(self, btn_close, menu_font, true)
+	_surface.needs_focus.connect(_focus_default_control)
+	btn_close.pressed.connect(_close_without_purchase)
+	var body: Control = _surface.content
+	_free_label = FoundrySurface.label(body, Rect2(830, 146, 714, 44), "", 20, VectorCanvas.SOFT, VectorCanvas.Face.SPACED, HORIZONTAL_ALIGNMENT_RIGHT)
+	_empty_upgrades_label = FoundrySurface.label(body, Rect2(150, 357, 1300, 88), "No eligible upgrades remaining.", 32, VectorCanvas.SOFT, VectorCanvas.Face.BOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_previous = FoundrySurface.button(body, Rect2(3, 401, 47, 77), "‹", _change_page.bind(-1))
+	_next = FoundrySurface.button(body, Rect2(1550, 401, 47, 77), "›", _change_page.bind(1))
+	_refresh_stock_button = FoundrySurface.button(body, Rect2(56, 816, 287, 64), "", _request_refresh)
 	_refresh_stock_button.name = "RefreshStock"
-	_refresh_stock_button.custom_minimum_size = Vector2(155.0, 52.0)
-	_refresh_stock_button.focus_mode = Control.FOCUS_ALL
-	_refresh_stock_button.pressed.connect(_on_refresh_stock_pressed)
-	refresh_column.add_child(_refresh_stock_button)
-
-	_upgrade_column = VBoxContainer.new()
-	_upgrade_column.add_theme_constant_override("separation", 12)
-	upgrade_section.add_child(_upgrade_column)
-	_empty_upgrades_label = Label.new()
-	_empty_upgrades_label.text = "No eligible upgrades remaining."
-	_empty_upgrades_label.custom_minimum_size = Vector2(400.0, 52.0)
-	_empty_upgrades_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_upgrade_column.add_child(_empty_upgrades_label)
-
-	_weapon_section = VBoxContainer.new()
-	_weapon_section.add_theme_constant_override("separation", 14)
-	_container.add_child(_weapon_section)
+	_ban_label = FoundrySurface.label(body, Rect2(380, 817, 615, 62), "", 23, VectorCanvas.SOFT)
+	_leave = FoundrySurface.button(body, Rect2(1280, 816, 264, 64), "Leave station", _close_without_purchase)
+	_weapon_section = Panel.new()
+	body.add_child(_weapon_section)
+	FoundrySurface.position_control(_weapon_section, Rect2(56, 661, 1488, 108))
+	var background: StyleBoxFlat = FoundrySurface.box(Color("#102132ef"), VectorCanvas.AMBER, 0)
+	background.border_width_left = 5
+	_weapon_section.add_theme_stylebox_override("panel", background)
 	_weapon_separator = HSeparator.new()
 	_weapon_section.add_child(_weapon_separator)
-	var weapon_label: Label = Label.new()
-	weapon_label.text = "WEAPON"
-	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	weapon_label.add_theme_color_override("font_color", Color(0.65, 0.78, 0.88))
-	_weapon_section.add_child(weapon_label)
-	_weapon_button = Button.new()
+	FoundrySurface.position_control(_weapon_separator, Rect2(6, 0, 1482, 2))
+	_weapon_art = FoundrySurface.picture(_weapon_section, Rect2(32, 12, 152, 84), "gun")
+	FoundrySurface.label(_weapon_section, Rect2(210, 16, 350, 34), "WEAPON", 19, VectorCanvas.AMBER, VectorCanvas.Face.SPACED)
+	_weapon_title = FoundrySurface.label(_weapon_section, Rect2(210, 46, 420, 48), "", 28, VectorCanvas.WHITE, VectorCanvas.Face.BOLD)
+	_mount_label = FoundrySurface.label(_weapon_section, Rect2(808, 22, 105, 64), "", 21, VectorCanvas.SOFT, VectorCanvas.Face.BOLD)
+	_shortfall = FoundrySurface.label(_weapon_section, Rect2(894, 21, 300, 66), "", 20, Color("#ffaba1"), VectorCanvas.Face.BOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_weapon_button = FoundrySurface.button(_weapon_section, Rect2(1220, 23, 239, 62), "", _request_weapon)
 	_weapon_button.name = "WeaponOffer"
-	_weapon_button.custom_minimum_size = Vector2(400.0, 52.0)
-	_weapon_button.focus_mode = Control.FOCUS_ALL
-	_weapon_button.pressed.connect(_on_weapon_pressed)
-	_weapon_section.add_child(_weapon_button)
-	_ensure_upgrade_rows(maxi(num_upgrade_choices, 1))
-	_update_buttons()
+	_rail = VectorCanvas.new()
+	_weapon_section.add_child(_rail)
+	_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rail.draw.connect(_draw_mounts)
+	_buttons.append(_weapon_button)
+
+func _draw_mounts() -> void:
+	if not _weapon_section.visible:
+		return
+	var player: Ship = _get_player_ship()
+	if player != null and player.hardpoint_manager != null:
+		var manager: TurretHardpointManager = player.hardpoint_manager
+		var occupied: int = manager.get_weapon_count()
+		FoundryCard.draw_meter(_rail, Rect2(623, 47, 163, 14), VectorCanvas.AMBER, occupied, occupied, manager.max_assemblies)
 
 func _ensure_upgrade_rows(count: int) -> void:
-	var desired: int = maxi(count, 1)
-	while _upgrade_rows.size() > desired:
-		var removed: HBoxContainer = _upgrade_rows.pop_back()
-		_upgrade_column.remove_child(removed)
+	while _cards.size() > count:
+		var removed: FoundryCard = _cards.pop_back()
+		removed.hide()
 		removed.queue_free()
 		_upgrade_buttons.pop_back()
 		_blacklist_buttons.pop_back()
-	while _upgrade_rows.size() < desired:
-		var index: int = _upgrade_rows.size()
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_upgrade_column.add_child(row)
-		var purchase: Button = Button.new()
-		purchase.name = "Upgrade%d" % index
-		purchase.custom_minimum_size = Vector2(400.0, 62.0)
-		purchase.add_theme_font_size_override("font_size", 16)
-		purchase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		purchase.focus_mode = Control.FOCUS_ALL
-		purchase.pressed.connect(_on_button_pressed.bind(index))
-		row.add_child(purchase)
-		var blacklist: Button = Button.new()
-		blacklist.name = "Blacklist%d" % index
-		blacklist.custom_minimum_size = Vector2(130.0, 52.0)
-		blacklist.focus_mode = Control.FOCUS_ALL
-		blacklist.pressed.connect(_on_blacklist_pressed.bind(index))
-		row.add_child(blacklist)
-		_upgrade_rows.append(row)
-		_upgrade_buttons.append(purchase)
-		_blacklist_buttons.append(blacklist)
+	while _cards.size() < count:
+		var index: int = _cards.size()
+		var card: FoundryCard = FoundryCard.new()
+		_surface.content.add_child(card)
+		card.setup(true, Rect2(0, 0, 482, 420), _inspect.bind(index), _request_upgrade.bind(index), _request_blacklist.bind(index))
+		card.left.name = "Upgrade%d" % index
+		card.right.name = "Blacklist%d" % index
+		_cards.append(card)
+		_upgrade_buttons.append(card.left)
+		_blacklist_buttons.append(card.right)
 	_buttons = _upgrade_buttons.duplicate()
 	_buttons.append(_weapon_button)
 
-func _apply_menu_font_theme() -> void:
-	if _root == null or menu_font == null:
-		return
-	var menu_theme: Theme = Theme.new()
-	menu_theme.default_font = menu_font
-	_root.theme = menu_theme
+func _change_page(delta: int) -> void:
+	_page += delta
+	_update_buttons()
+	_focus_default_control()
+
+func _layout_cards() -> void:
+	var page_size: int = FoundrySurface.PAGE_SIZE
+	_page = clampi(_page, 0, maxi(0, ceili(float(_cards.size()) / page_size) - 1))
+	_previous.visible = _page > 0
+	_next.visible = (_page + 1) * page_size < _cards.size()
+	FoundrySurface.layout_cards(_cards, _page, 219, 418 if _weapon_choice != null else 542, 540)
 
 func _configure_offer_service() -> void:
 	_offer_service.configure(available_upgrades, available_weapons, offer_memory_def, num_upgrade_choices)
 
 func show_for_poi(poi: PoiInstance) -> void:
+	_surface.dismiss(false)
+	_page = 0
+	FoundryParts.prepare(self)
 	_current_poi = poi
 	_randomize_choices(poi)
 	visible = true
@@ -218,6 +184,7 @@ func _on_blacklist_pressed(index: int) -> void:
 
 func _on_logistics_changed() -> void:
 	if visible:
+		_surface.dismiss()
 		_read_offer(_offer_service.get_or_create_offer(_current_poi))
 		_update_buttons()
 
@@ -239,78 +206,108 @@ func _apply_poi_cost_multiplier(base_cost: int) -> int:
 func _update_buttons() -> void:
 	if _refresh_stock_button == null:
 		return
-	_ensure_upgrade_rows(_upgrade_choices.size())
 	var refresh_remaining: int = RunState.get_refresh_stock_remaining()
 	var blacklist_remaining: int = RunState.get_blacklist_remaining()
+	var real_station: bool = is_instance_valid(_current_poi)
+	var context: String = "UPGRADE STATION"
+	if real_station:
+		context = String(PoiDef.PoiType.keys()[_current_poi.poi_type]) + " STATION"
+	_surface.header(context, _current_poi.get_display_name() if real_station else "Station upgrades", _current_nanobots)
 	_refresh_stock_button.text = "Refresh Stock (%d)" % refresh_remaining
-	_refresh_stock_button.disabled = refresh_remaining <= 0 or not is_instance_valid(_current_poi) or not _offer_service.can_refresh_stock(_current_poi)
-	_refresh_stock_button.tooltip_text = "Replace upgrade offers only. Shared allowance for this run."
-	if refresh_remaining <= 0:
-		_refresh_stock_button.tooltip_text = "No refresh uses remaining. Purchase permanent per-run allowances in the main menu's Logistics section."
-	if refresh_remaining > 0 and _refresh_stock_button.disabled:
+	_refresh_stock_button.disabled = refresh_remaining <= 0 or not real_station or not _offer_service.can_refresh_stock(_current_poi)
+	_refresh_stock_button.tooltip_text = "Replace upgrades only. Shared across stations this run."
+	if refresh_remaining == 0:
+		_refresh_stock_button.tooltip_text = "No refreshes left. Buy per-run allowances in Logistics."
+	elif _refresh_stock_button.disabled:
 		_refresh_stock_button.tooltip_text = "No different eligible upgrades are available. No use will be spent."
-	for index: int in range(_upgrade_rows.size()):
-		var has_upgrade: bool = index < _upgrade_choices.size()
-		_upgrade_rows[index].visible = has_upgrade
-		var purchase: Button = _upgrade_buttons[index]
-		var blacklist: Button = _blacklist_buttons[index]
-		blacklist.text = "Blacklist (%d)" % blacklist_remaining
-		blacklist.disabled = not has_upgrade or blacklist_remaining <= 0
-		if has_upgrade:
-			var upgrade: Upgrade = _upgrade_choices[index]
-			var offer_cost: int = _get_offer_cost(index, upgrade)
-			purchase.text = "%s (%d)\n%s" % [upgrade.display_name, offer_cost, upgrade.descripton]
-			purchase.disabled = offer_cost > _current_nanobots
-			var family_name: String = _offer_service.get_upgrade_family(upgrade).replace("_", " ").capitalize()
-			blacklist.tooltip_text = "Exclude all tiers of %s from every upgrade POI for the rest of this run. Upgrades already purchased remain active." % family_name
-	_empty_upgrades_label.visible = _upgrade_choices.is_empty()
+	_ban_label.text = "Blacklist (%d)" % blacklist_remaining
+	_ensure_upgrade_rows(_upgrade_choices.size())
+	_layout_cards()
+	for index: int in range(_cards.size()):
+		var upgrade: Upgrade = _upgrade_choices[index]
+		_cards[index].set_offer(upgrade, _get_offer_cost(index, upgrade), _current_nanobots, blacklist_remaining, _offer_service.get_upgrade_family(upgrade))
+		_blacklist_buttons[index].disabled = not real_station or blacklist_remaining == 0
+	_empty_upgrades_label.visible = _cards.is_empty()
 	_weapon_section.visible = _weapon_choice != null
-	_weapon_button.visible = _weapon_choice != null
+	_weapon_button.visible = _weapon_section.visible
+	_free_label.text = ""
+	_mount_label.text = ""
+	_rail.queue_redraw()
+	var player: Ship = _get_player_ship()
+	if player != null and player.hardpoint_manager != null:
+		var manager: TurretHardpointManager = player.hardpoint_manager
+		var occupied: int = manager.get_weapon_count()
+		var free_slots: int = manager.max_assemblies - occupied
+		_mount_label.text = "%d/%d" % [occupied, manager.max_assemblies]
+		var ship: ShipDef = player.ship_override if player.ship_override != null else GameFlow.get_selected_ship()
+		var prefix: String = ship.get_display_name_or_default().to_upper() + "  ·  " if ship != null else ""
+		_free_label.text = prefix + "%d MOUNT%s FREE" % [free_slots, "" if free_slots == 1 else "S"]
 	if _weapon_choice != null:
-		if _has_open_weapon_mount():
-			var weapon_cost: int = _get_weapon_offer_cost(_weapon_choice)
-			_weapon_button.text = "+ %s (%d)" % [_weapon_choice.display_name, weapon_cost]
-			_weapon_button.disabled = weapon_cost > _current_nanobots
-		else:
-			_weapon_button.text = FULL_WEAPON_MOUNTS_TEXT
-			_weapon_button.disabled = true
+		var price: int = _get_weapon_offer_cost(_weapon_choice)
+		var free_mount: bool = _has_open_weapon_mount()
+		_weapon_title.text = _weapon_choice.display_name
+		_weapon_art.texture = FoundryParts.icon("drone" if _weapon_choice.weapon_id.contains("drone") else "gun")
+		_weapon_button.text = ("Buy   " if price <= _current_nanobots and free_mount else "") + VectorCanvas.digits(price) + " NB"
+		_weapon_button.disabled = not free_mount or price > _current_nanobots
+		_shortfall.text = ""
+		if not free_mount:
+			_shortfall.text = FULL_WEAPON_MOUNTS_TEXT
+		elif price > _current_nanobots:
+			_shortfall.text = "%s NB short" % VectorCanvas.digits(price - _current_nanobots)
 	_update_focus_navigation()
-	if visible:
+	if visible and _surface.dialog == null:
 		var focused: Control = get_viewport().gui_get_focus_owner()
 		if focused == null or not focused.is_visible_in_tree() or (focused is BaseButton and (focused as BaseButton).disabled):
-			call_deferred("_focus_default_control")
+			_focus_default_control()
 
 func _update_focus_navigation() -> void:
-	var controls: Array[Button] = []
-	if not _refresh_stock_button.disabled:
-		controls.append(_refresh_stock_button)
-	for index: int in range(_upgrade_choices.size()):
-		if not _upgrade_buttons[index].disabled:
-			controls.append(_upgrade_buttons[index])
-		if not _blacklist_buttons[index].disabled:
-			controls.append(_blacklist_buttons[index])
+	var controls: Array[Button] = [_previous]
+	for card: FoundryCard in _cards:
+		if not card.visible:
+			continue
+		controls.append_array([card.inspect, card.left, card.right])
+		card.left.focus_neighbor_right = NodePath("") if card.right.disabled else card.left.get_path_to(card.right)
+		card.right.focus_neighbor_left = card.right.get_path_to(card.inspect if card.left.disabled else card.left)
+	controls.append_array([_next, _weapon_button, _refresh_stock_button, _leave, btn_close])
+	FoundrySurface.cycle(controls)
+
+func _inspect(index: int) -> void:
+	var card: FoundryCard = _cards[index]
+	var panel: Panel = _surface.popup(card.title.text, Vector2(778, 604), card.accent)
+	card.add_details(panel)
+	var delta: int = _current_nanobots - card.cost
+	FoundrySurface.label(panel, Rect2(36, 424, 705, 52), ("After purchase: " if delta >= 0 else "Short by: ") + VectorCanvas.digits(absi(delta)) + " NB", 24, VectorCanvas.LIME if delta >= 0 else VectorCanvas.HOT)
+	var back: Button = FoundrySurface.button(panel, Rect2(36, 507, 174, 61), "Back", _surface.dismiss)
+	var ban: Button = FoundrySurface.button(panel, Rect2(230, 507, 196, 61), "Blacklist", _request_blacklist.bind(index))
+	ban.disabled = card.right.disabled
+	var buy: Button = FoundrySurface.button(panel, Rect2(446, 507, 296, 61), card.left.text, _request_upgrade.bind(index), true)
+	buy.disabled = card.left.disabled
+	FoundrySurface.cycle([back, ban, buy])
+	back.grab_focus()
+
+func _request_upgrade(index: int) -> void:
+	if index >= _upgrade_choices.size() or _upgrade_buttons[index].disabled:
+		return
+	var upgrade: Upgrade = _upgrade_choices[index]
+	_confirm_purchase(upgrade.display_name, _get_offer_cost(index, upgrade), _on_button_pressed.bind(index))
+
+func _request_weapon() -> void:
 	if _weapon_choice != null and not _weapon_button.disabled:
-		controls.append(_weapon_button)
-	if btn_close != null:
-		controls.append(btn_close)
-	for index: int in range(controls.size()):
-		var control: Button = controls[index]
-		control.focus_next = control.get_path_to(controls[(index + 1) % controls.size()])
-		control.focus_previous = control.get_path_to(controls[(index - 1 + controls.size()) % controls.size()])
-		control.focus_neighbor_left = NodePath("")
-		control.focus_neighbor_right = NodePath("")
-		control.focus_neighbor_top = NodePath("")
-		control.focus_neighbor_bottom = NodePath("")
-	for index: int in range(_upgrade_choices.size()):
-		var purchase: Button = _upgrade_buttons[index]
-		var blacklist: Button = _blacklist_buttons[index]
-		if not purchase.disabled and not blacklist.disabled:
-			purchase.focus_neighbor_right = purchase.get_path_to(blacklist)
-			blacklist.focus_neighbor_left = blacklist.get_path_to(purchase)
-		if not purchase.disabled and not _refresh_stock_button.disabled:
-			purchase.focus_neighbor_left = purchase.get_path_to(_refresh_stock_button)
-	if not _refresh_stock_button.disabled and controls.size() > 1:
-		_refresh_stock_button.focus_neighbor_right = _refresh_stock_button.get_path_to(controls[1])
+		_confirm_purchase(_weapon_choice.display_name, _get_weapon_offer_cost(_weapon_choice), _on_weapon_pressed)
+
+func _confirm_purchase(title: String, price: int, action: Callable) -> void:
+	_surface.confirm("Install %s?" % title, "Spend %s NB and leave this station with %s NB." % [
+		VectorCanvas.digits(price), VectorCanvas.digits(_current_nanobots - price)], "Install", action)
+
+func _request_refresh() -> void:
+	if not _refresh_stock_button.disabled:
+		_surface.confirm("Refresh stock?", "Replace all upgrade offers. The weapon stays the same. This spends one refresh for this run.", "Refresh stock", _on_refresh_stock_pressed)
+
+func _request_blacklist(index: int) -> void:
+	if index >= _upgrade_choices.size() or _blacklist_buttons[index].disabled:
+		return
+	var family: String = _offer_service.get_upgrade_family(_upgrade_choices[index])
+	_surface.confirm("Blacklist %s?" % family.capitalize(), "Exclude every tier from all stations for the rest of this run. Installed upgrades stay active.", "Blacklist family", _on_blacklist_pressed.bind(index))
 
 func _on_button_pressed(index: int) -> void:
 	if index >= 0 and index < _upgrade_choices.size():
@@ -376,6 +373,7 @@ func _get_player_ship() -> Ship:
 	return get_tree().get_first_node_in_group("player") as Ship
 
 func _close_menu() -> void:
+	_surface.dismiss(false)
 	visible = false
 	get_tree().paused = false
 	Input.set_mouse_mode(_was_mouse_mode)
@@ -385,6 +383,7 @@ func _close_menu() -> void:
 	menu_closed.emit()
 
 func _close_without_purchase() -> void:
+	_surface.dismiss(false)
 	visible = false
 	get_tree().paused = false
 	Input.set_mouse_mode(_was_mouse_mode)
@@ -401,16 +400,21 @@ func _on_nanobots_updated(amount: int) -> void:
 	if visible:
 		_update_buttons()
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if _is_controller_event(event) and get_viewport().gui_get_focus_owner() == null:
 		call_deferred("_focus_default_control")
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_close_without_purchase()
+		if _surface.dialog != null:
+			_surface.dismiss()
+		else:
+			_close_without_purchase()
 
 func _focus_default_control() -> void:
+	if not visible or _surface.dialog != null:
+		return
 	for button: Button in _buttons:
 		if button.is_visible_in_tree() and not button.disabled:
 			button.grab_focus()

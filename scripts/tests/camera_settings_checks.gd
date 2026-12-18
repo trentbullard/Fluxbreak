@@ -1,6 +1,6 @@
 extends Node
 
-## Focused, save-isolated regression checks for settings on the original camera.
+## Save-isolated settings, modal navigation and camera regression checks.
 const WORLD_SCENE: PackedScene = preload("res://scenes/world/world.tscn")
 const SHIP_DEFS: Array[ShipDef] = [
 	preload("res://content/data/ships/starter_fighter.tres"),
@@ -33,6 +33,12 @@ func _run_checks() -> void:
 	get_tree().node_added.connect(_mute_audio)
 	GameFlow.abandon_run()
 	_check_preferences()
+	var legacy: ConfigFile = ConfigFile.new()
+	legacy.set_value("audio", "master_volume", 0.65)
+	legacy.set_value("display", "hangar_motion", false)
+	legacy.set_value("display", "fps", -1)
+	legacy.set_value("flight", "stick_deadzone", "bad")
+	_check(legacy.save(GamePreferences.PATH) == OK, "Seed the existing menu preference format")
 	_world = WORLD_SCENE.instantiate() as Node3D
 	get_tree().root.add_child(_world)
 	get_tree().current_scene = _world
@@ -47,6 +53,7 @@ func _run_checks() -> void:
 	_check_original_camera_formulas()
 	_check_live_settings()
 	await _check_menu_panel()
+	await _check_options()
 	await _check_pause_panel()
 	CameraPreferences.reset_defaults()
 	GameFlow.abandon_run()
@@ -200,6 +207,95 @@ func _check_panel_navigation(panel: Control) -> void:
 	var scroll: ScrollContainer = panel.get_node("Center/Panel/Margins/Contents/Scroll") as ScrollContainer
 	_check(scroll.get_global_rect().encloses(pullback.get_global_rect()), "Focusing the final slider scrolls it into view at 720p")
 
+func _check_options() -> void:
+	var menu: Control = _world.get_node("MainMenuOverlay") as Control
+	var options: OptionsPanel = menu.get_node(MENU_BUTTONS + "SettingsControls") as OptionsPanel
+	var prefs: GamePreferences = GamePreferences.shared()
+	_check(options.master.value == 65 and not options._motion.button_pressed, "Existing master volume and hangar motion survive migration")
+	_check(prefs.values.fps == 0 and prefs.values.stick_deadzone == 20, "Bad values recover independently")
+	options.master.grab_focus()
+	await _send_key(KEY_LEFT)
+	_check(is_equal_approx(AudioServer.get_bus_volume_linear(0), 0.64), "Keyboard volume adjustment reaches Master")
+	for i: int in range(4):
+		await _send_key(KEY_DOWN)
+	_check(get_viewport().gui_get_focus_owner() == options._tabs[0], "Quick settings lead to the tab row")
+	await _send_joy(JOY_BUTTON_DPAD_RIGHT)
+	await _send_joy(JOY_BUTTON_DPAD_DOWN)
+	await _send_joy(JOY_BUTTON_DPAD_LEFT)
+	_check(options._page == 1 and is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(&"Music")), 0.99), "D-pad navigates to Audio and changes Music")
+	_check((menu.get_node("MenuMusic") as AudioStreamPlayer).bus == &"Music", "The actual soundtrack uses Music")
+	_check((_ship.get_node("Audio/HullHitAudio") as AudioStreamPlayer3D).bus == &"Effects", "Hull hits use Effects")
+	_check((_ship.get_node("Audio/ShieldLowAlarm") as AudioStreamPlayer3D).bus == &"Alarms", "Ship alarms have their own channel")
+	for key: StringName in [&"effects", &"engines", &"alarms"]:
+		(options._controls[key] as HSlider).value = 45
+		var bus: int = AudioServer.get_bus_index(GamePreferences.VOLUMES[key])
+		_check(is_equal_approx(AudioServer.get_bus_volume_linear(bus), 0.45), "%s updates its bus independently" % key)
+	(options._controls[&"mute_unfocused"] as CheckButton).button_pressed = true
+	get_window().focus_exited.emit()
+	_check(is_zero_approx(AudioServer.get_bus_volume_linear(0)), "Background mute silences only this game's mix")
+	get_window().focus_entered.emit()
+	_check(is_equal_approx(AudioServer.get_bus_volume_linear(0), 0.64), "Regaining focus restores the chosen level")
+	await _send_joy(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(options._page == 2, "Shoulder buttons change pages")
+	(options._controls[&"stick_deadzone"] as HSlider).value = 12
+	(options._controls[&"mouse_gain"] as HSlider).value = 150
+	(options._controls[&"mouse_invert"] as CheckButton).button_pressed = true
+	_check(is_equal_approx(InputMap.action_get_deadzone(&"pitch_up"), 0.12) and is_equal_approx(InputMap.action_get_deadzone(&"strafe_left"), 0.2), "Steering calibration never changes strafe")
+	var mouse: Node = _ship.get_node("MouseFlightController")
+	# The headless display driver cannot capture a physical mouse.
+	mouse.call("_apply_mouse_motion", Vector2(100.0, 100.0))
+	_check((mouse.get("_target_aim") as Vector2).is_equal_approx(Vector2(19.5, -19.5)), "Steering uses sensitivity and independent pitch inversion")
+	await _send_key(KEY_RIGHT)
+	options._bindings[&"hull_repair"].grab_focus()
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_ESCAPE)
+	_check(options.visible and options.dialog == null and prefs.keys.hull_repair == KEY_R, "Esc cancels capture without remapping or leaving Options")
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_W)
+	_check(prefs.keys.hull_repair == KEY_W and prefs.keys.thrust == KEY_R, "Conflicting keys swap rather than unbinding an action")
+	var probe: InputEventKey = InputEventKey.new()
+	probe.physical_keycode = KEY_W
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_B
+	_check(InputMap.action_has_event(&"hull_repair", probe) and InputMap.action_has_event(&"hull_repair", pad), "Rebinding updates InputMap without losing gamepad actions")
+	var hotkey: Label = _world.get_node("HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer/RepairPanel/HotkeyLabel") as Label
+	_check(hotkey.text == "W", "Vector repair prompt reflects the new binding")
+	var restored: GamePreferences = GamePreferences.new()
+	_check(restored.keys == prefs.keys and restored.values == prefs.values, "Reload restores the exact mix, handling and key map")
+	options._reset.grab_focus()
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_RIGHT)
+	await _send_key(KEY_ENTER)
+	_check(prefs.keys == GamePreferences.default_keys() and prefs.values.mouse_gain == 150, "Reset bindings preserves flight settings")
+	options._tabs[0].pressed.emit()
+	options._controls[&"aa"].grab_focus()
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_ENTER)
+	_check(get_window().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA, "Anti-aliasing selection reaches the world viewport")
+	options._controls[&"fps"].grab_focus()
+	await _send_key(KEY_ENTER)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_ENTER)
+	_check(Engine.max_fps == 60, "Frame limit selection changes engine pacing")
+	(options._controls[&"render_scale"] as HSlider).value = 76
+	_check(is_equal_approx(get_window().scaling_3d_scale, 0.76), "3D scaling applies without resizing the UI")
+	options._fullscreen.grab_focus()
+	await _send_key(KEY_ENTER)
+	_check(options.dialog != null and options._deadline > 0 and not GamePreferences.new().values.fullscreen, "Screen changes stay uncommitted before confirmation")
+	options._deadline = Time.get_ticks_msec() - 1
+	await _wait_frames(3)
+	_check(options.dialog == null and not options._fullscreen.button_pressed, "Display timeout reverts safely even while paused")
+	await _send_key(KEY_ESCAPE)
+	_check(menu.call("get_current_page") == &"home" and get_viewport().gui_get_focus_owner() == menu.get_node(MENU_BUTTONS + "SettingsContainer/Settings"), "Options returns focus to the Home entry")
+	await _send_key(KEY_UP)
+	await _send_key(KEY_DOWN)
+	await _send_key(KEY_ENTER)
+	_check(options.is_visible_in_tree() and get_viewport().gui_get_focus_owner() == options.master, "Keyboard-only navigation can enter Options from Home")
+	await _send_joy(JOY_BUTTON_B)
+	_check(menu.call("get_current_page") == &"home" and not options.visible, "B returns to Home without leaking input")
+
 func _check_pause_panel() -> void:
 	var menu: Control = _world.get_node("MainMenuOverlay") as Control
 	menu.call("show_page", &"play")
@@ -209,6 +305,20 @@ func _check_pause_panel() -> void:
 	PauseManager.pause_requested.emit()
 	await _wait_frames(2)
 	var pause: PauseMenu = _world.get_node("PauseMenu") as PauseMenu
+	pause.btn_camera.grab_focus()
+	await _send_key(KEY_ENTER)
+	_check(pause.options.is_visible_in_tree() and pause.options.master.value == 64, "Pause opens the shared Options screen with the same mix")
+	pause.open_fire_control()
+	_check(not pause.fire_control_panel.visible, "Options and Fire Control cannot overlap")
+	pause.options.camera_button.grab_focus()
+	await _send_key(KEY_ENTER)
+	await _send_joy(JOY_BUTTON_B)
+	_check(not pause.camera_settings_panel.visible and pause.options.visible and get_viewport().gui_get_focus_owner() == pause.options.camera_button, "Controller Back returns from camera to Options")
+	(pause.options._controls[&"master_volume"] as HSlider).value = 42
+	await _send_joy(JOY_BUTTON_START)
+	_check(get_tree().paused and not pause.options.visible and get_viewport().gui_get_focus_owner() == pause.btn_camera, "Start closes only Options and restores pause focus")
+	var menu_options: OptionsPanel = menu.get_node(MENU_BUTTONS + "SettingsControls") as OptionsPanel
+	_check(menu_options.master.value == 42 and is_equal_approx(GamePreferences.new().values.master_volume, 0.42), "Mid-run edits persist and refresh the hangar")
 	pause.call("open_camera_settings")
 	await _wait_frames(3)
 	var panel: Control = pause.get_node("ScreenRoot/CameraSettingsPanel") as Control

@@ -39,6 +39,7 @@ max_shield = 25.0
 shield_regen = 2.0
 evasion = 0.09
 thrust = 60.0
+separation_radius = 35.388041
 weapon = SubResource("Resource_klx7b")
 model_scene = ExtResource("1_0sgp6")
 metadata/_custom_type_script = "uid://bx6wive40u6f"

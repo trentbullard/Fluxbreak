@@ -43,6 +43,7 @@ func _run_checks() -> void:
 	await _check_helper_races_and_pause()
 	await _check_real_movement()
 	_release_input()
+	await PauseManager.wait_for_audio_release(_ship.release_flight_audio())
 	_ship.reset_for_stage_transition()
 	for source: Enemy in _sources:
 		if is_instance_valid(source):

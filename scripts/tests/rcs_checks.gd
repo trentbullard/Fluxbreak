@@ -38,6 +38,8 @@ func _run_checks() -> void:
 	_check_plumes(Vector3.ZERO)
 	await _check_translation()
 	await _check_rotation()
+	# Fixed-FPS checks can finish before the next real mixer callback.
+	await PauseManager.wait_for_audio_release(_ship.release_flight_audio())
 	_reset()
 	_check(_ship.get_rcs_linear_effort().is_zero_approx(), "Reset clears linear commands")
 	_check(_ship.get_rcs_angular_effort().is_zero_approx(), "Reset clears angular commands")

@@ -44,7 +44,13 @@ func _run() -> void:
 			get_tree().root.close_requested.emit()
 		"pause":
 			menu.hide()
-			(world.get_node(^"PauseMenu/ScreenRoot/CenterContainer/VBox/Quit") as Button).pressed.emit()
+			PauseManager.pause_requested.emit()
+			var pause: PauseMenu = world.get_node(^"PauseMenu") as PauseMenu
+			pause.btn_quit.pressed.emit()
+			for node: Node in pause.root.dialog.get_children():
+				if node is Button and (node as Button).text == "Quit game":
+					(node as Button).pressed.emit()
+					break
 		"exit", "timeout":
 			(menu.get("btn_exit") as Button).pressed.emit()
 	_stopped = not player.playing and menu.get("_music_tween") == null

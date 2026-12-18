@@ -17,7 +17,8 @@ extends Node
 @export var bank_factor := 0.6         # 0..1 portion of yaw rate → roll rate
 @export var max_roll_rate_deg := 120.0
 
-var _aim := Vector2.ZERO
+var _preferences: GamePreferences = GamePreferences.shared()
+var _aim: Vector2 = Vector2.ZERO
 var _target_aim := Vector2.ZERO
 var _controller_aim := Vector2.ZERO
 var _controller_active: bool = false
@@ -39,9 +40,13 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		_target_aim += event.relative * sensitivity
-		if _target_aim.length() > radius_px:
-			_target_aim = _target_aim.normalized() * radius_px
+		_apply_mouse_motion(event.relative)
+
+func _apply_mouse_motion(motion: Vector2) -> void:
+	if _preferences.values.mouse_invert:
+		motion.y = -motion.y
+	_target_aim += motion * sensitivity * (float(_preferences.values.mouse_gain) / 100.0)
+	_target_aim = _target_aim.limit_length(radius_px)
 
 func _process(_dt: float) -> void:
 	var input_aim: Vector2 = _controller_aim if _controller_active else _target_aim

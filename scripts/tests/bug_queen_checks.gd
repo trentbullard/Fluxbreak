@@ -87,14 +87,53 @@ func _spawn_boss(scaled: bool = false) -> BugFirstQueen:
 	_bosses.append(boss)
 	return boss
 
+func _check_genesis(boss: BugFirstQueen) -> void:
+	var shape: SphereShape3D = (boss.get_node("CollisionShape3D") as CollisionShape3D).shape as SphereShape3D
+	_expect(shape != null and is_equal_approx(shape.radius, 74.0), "Genesis retains the 74 m target volume")
+	var model: Node3D = boss.get_visual_model_root()
+	var rig: BugSwimRig = model.get_parent() as BugSwimRig
+	_expect(rig != null and rig._swim.is_playing(), "Genesis swims on the live Queen")
+	if rig == null:
+		return
+	var movement: BossLocomotionProfile = _definition.movement_def.locomotion_profile
+	_expect(rig.full_rate_range >= movement.preferred_distance + movement.distance_tolerance + 15.0,
+		"The Queen animates every frame throughout her fighting range plus the chase camera offset")
+	var anatomy: Skeleton3D = model.get_node("Anatomy") as Skeleton3D
+	var poses: Dictionary[int, Transform3D] = {}
+	var fans: int = 0
+	var legs: int = 0
+	rig._swim.seek(0.0, true)
+	for bone: int in anatomy.get_bone_count():
+		var part: String = anatomy.get_bone_name(bone)
+		if part.begins_with("AncestralFan_"):
+			fans += 1
+		elif part.ends_with("_Femur"):
+			legs += 1
+		elif part not in ["ProgenitorEye", "StellarAperture"]:
+			continue
+		poses[bone] = anatomy.get_bone_pose(bone)
+	_expect(fans == 7 and legs == 36 and poses.size() == fans + legs + 2,
+		"Genesis has Orchid's seven fans, 36 legs and an independently dilating star pupil")
+	rig._swim.advance(0.31)
+	for bone: int in poses:
+		_expect(not poses[bone].is_equal_approx(anatomy.get_bone_pose(bone)),
+			"Genesis moves %s independently of its parent" % anatomy.get_bone_name(bone))
+	var muzzle: Vector3 = Vector3(0.0, -10.0, -92.0)
+	_expect(boss.get_muzzle_socket().position == muzzle and boss._weapon_sockets.size() == 2
+		and boss._weapon_sockets[0] == model.get_node("RoyalRuptureSocket") and boss._weapon_sockets[0].position == muzzle
+		and boss._weapon_sockets[1] == model.get_node("RoyalBloomSocket") and boss._weapon_sockets[1].position == Vector3(0.0, 29.0, 12.0),
+		"Swimming preserves the muzzle and the ordered royal attack origins")
+
 func _check_definition_and_phases() -> void:
 	var practice: BugQueenDef = load(PRACTICE_PATH) as BugQueenDef
+	_expect(practice != null and practice.model_scene == _definition.model_scene, "Practice and Campaign share Genesis")
 	_expect(practice != null and practice.max_hull < _definition.max_hull, "Practice uses a shorter Queen with the full campaign mechanics")
 	_expect(_definition.max_shield == 0.0 and practice != null and practice.max_shield == 0.0, "Both organic Queen variants have no shield")
 	_expect(_definition.charge_windup_sec >= 1.8 and _definition.spore_windup_sec >= 1.8 and _definition.recovery_sec >= 2.2, "Shipped warning and exposed recovery windows stay readable")
 	var boss: BugFirstQueen = _spawn_boss(true)
 	if boss == null:
 		return
+	_check_genesis(boss)
 	_expect(boss.collision_layer == 8 and boss.collision_mask == 0, "Queen target volume stays enabled while the body is nonblocking")
 	_expect(is_equal_approx(boss.eff_max_hull, _definition.max_hull * 1.5), "Queen hull inherits the normal encounter scaling")
 	_expect(not boss._weapon_sockets.is_empty(), "Queen model has a configured boss weapon socket")

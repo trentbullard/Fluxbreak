@@ -24,6 +24,7 @@ max_hull = 5000.0
 max_shield = 1800.0
 shield_regen = 18.0
 evasion = 0.03
+separation_radius = 277.128115
 thrust = 180.0
 actor_scene = ExtResource("4_actor_scene")
 model_scene = ExtResource("5_model_scene")

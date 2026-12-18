@@ -9,6 +9,15 @@ const PANEL_CLOSE: String = "EnemyInformationPanel/Margin/Content/Header/Close"
 const PANEL_BACK: String = "EnemyInformationPanel/Margin/Content/Header/Back"
 const DETAILS: String = "EnemyInformationPanel/Margin/Content/Details"
 const KNOWN_IDS: Array[String] = ["machine_drone_mk1", "bug_sporeling_mk1", "grey_witness_mk1"]
+const GREY_MOTION_BONES: Dictionary[String, String] = {
+	"grey_probe_mk1": "FloatingSatellite",
+	"grey_seeker_mk1": "Moment_01",
+	"grey_vessel_mk1": "Penumbra",
+	"grey_harbinger_mk1": "ReplyTide",
+	"grey_mothership_mk1": "Messenger1",
+	"grey_witness_mk1": "Gesture3",
+	"grey_veiled_mind_mk1": "Globe",
+}
 const DRONE: EnemyDef = preload("res://content/data/enemies/machine_drone_mk1.tres")
 const PRACTICE_BOSS: EnemyBossDef = preload("res://content/data/enemies/grey_witness_practice.tres")
 
@@ -525,17 +534,44 @@ func _check_all_enemy_model_previews() -> void:
 		_expect(detail_preview.is_active() and detail_preview.get_camera_3d().attributes == null, "Enemy details retain neutral portrait exposure: " + definition.id)
 		_check_authored_model(definition, detail_preview)
 		_check_model_framing(definition, detail_preview)
+		var has_idle_rig: bool = definition is BugEnemyDef or definition is BugBossDef or GREY_MOTION_BONES.has(definition.id)
+		if has_idle_rig:
+			await _check_idle_motion(definition, detail_preview)
+		elif definition.id == "machine_sentinel_mk1":
+			await _check_preview_motion(definition, detail_preview, [^"Ring/Ring"])
+			await _capture("machine_sentinel_details_720p.png")
+		elif definition.id == "machine_warden_mk1":
+			await _check_preview_motion(definition, detail_preview, [
+				^"MachineWardenShieldsMesh", ^"MachineWardenSensorRing1Mesh", ^"MachineWardenSensorRing2Mesh"
+			])
+			await _capture("machine_warden_details_720p.png")
+		elif definition.id == "machine_coremind_mk1":
+			await _check_preview_motion(definition, detail_preview, [
+				^"MachineCoremindInnerSphereMesh", ^"MachineCoremindSecondarySphereMesh", ^"MachineCoremindOuterSphereMesh"
+			])
+			await _capture("machine_coremind_details_720p.png")
+		elif definition.id == "machine_boss_1_mk1":
+			await _check_preview_motion(definition, detail_preview, [
+				^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_back_orbiters",
+				^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_front_orbiters",
+				^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_inner_orbiters",
+				^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_outer_orbiters"
+			])
 		var grid_sleeping: bool = true
 		for grid_button: Button in _grid.get_entry_buttons():
 			var grid_preview: EnemyIconPreview = grid_button.get_node_or_null("ModelPreview") as EnemyIconPreview
 			grid_sleeping = grid_sleeping and (grid_preview == null or not grid_preview.is_active())
 		_expect(grid_sleeping, "Details disable every hidden grid portrait: " + definition.id)
-		if definition.id in ["machine_boss_1_mk1", "merc_carrier_mk1", "bug_first_queen_mk1", "grey_veiled_mind_mk1"]:
+		if has_idle_rig or definition.id in ["machine_boss_1_mk1", "merc_corvette_mk1", "merc_frigate_mk1", "merc_destroyer_mk1",
+				"merc_cruiser_mk1", "merc_carrier_mk1", "merc_contract_enforcer_mk1",
+				"merc_vanguard_flagship_mk1"]:
 			await _capture("enemy_details_" + definition.id + "_720p.png")
 		(_menu.get_node(PANEL_BACK) as Button).pressed.emit()
 		await _frames(4)
 		_expect(_grid.is_visible_in_tree() and not details.visible and get_viewport().gui_get_focus_owner() == button and _grid.scroll_vertical == grid_scroll, "Back restores the exact enemy grid position and selected icon: " + definition.id)
 		_expect(not detail_preview.is_active(), "Returning to the grid stops its details portrait: " + definition.id)
+		if has_idle_rig:
+			await _check_idle_motion(definition, detail_preview)
 	_expect(_menu.call("get_current_page") == &"enemies" and _grid.is_visible_in_tree() and GameFlow._meta_stats_global == stats_before and FileAccess.get_file_as_string(GameFlow.SAVE_PATH) == file_before, "Browsing every enemy details page never writes progression")
 	_menu.call("show_page", &"ships")
 	await _frames(5)
@@ -604,6 +640,40 @@ func _check_authored_model(definition: EnemyDef, preview: EnemyIconPreview) -> v
 				compatible = compatible and not material.subsurf_scatter_enabled
 	_expect(copied > 0 and copied == source_meshes.size() and actual, "Portrait copies the actual authored meshes: " + definition.id)
 	_expect(safe and compatible, "Portrait contains only safe, transparent-compatible visual nodes: " + definition.id)
+
+func _check_idle_motion(definition: EnemyDef, preview: EnemyIconPreview) -> void:
+	var grey: bool = GREY_MOTION_BONES.has(definition.id)
+	var anatomy: Skeleton3D = preview.get_model_root().find_child("Intent" if grey else "Anatomy", true, false) as Skeleton3D
+	_expect(anatomy != null, "%s portrait includes the visual skeleton" % definition.id)
+	if anatomy == null:
+		return
+	var mesh: MeshInstance3D = anatomy.get_parent() as MeshInstance3D
+	_expect(mesh != null and mesh.skin != null and mesh.get_node(mesh.skeleton) == anatomy, "%s portrait binds the authored skin" % definition.id)
+	var part: String = GREY_MOTION_BONES[definition.id] if grey else "L1_Tibia"
+	var bone: int = anatomy.find_bone(part)
+	_expect(bone >= 0, "%s portrait has its animated %s" % [definition.id, part])
+	if bone < 0:
+		return
+	var pose: Transform3D = anatomy.get_bone_pose(bone)
+	await _frames(16)
+	var moved: bool = not pose.is_equal_approx(anatomy.get_bone_pose(bone))
+	_expect(moved == preview.is_active(), "%s animates only while its portrait is visible" % definition.id)
+
+func _check_preview_motion(definition: EnemyDef, preview: EnemyIconPreview, rotating: Array[NodePath]) -> void:
+	var source: Node = definition.model_scene.instantiate()
+	var model: Node = source.get_node("ModelRoot")
+	var moving_meshes: Array[Mesh] = []
+	for path: NodePath in rotating:
+		moving_meshes.append((model.get_node(path) as MeshInstance3D).mesh)
+	source.free()
+	var poses: Dictionary[MeshInstance3D, Transform3D] = {}
+	for part: MeshInstance3D in preview.get_model_root().find_children("*", "MeshInstance3D", true, false):
+		poses[part] = part.transform
+	await _frames(16)
+	for part: MeshInstance3D in poses:
+		var turned: bool = not part.basis.is_equal_approx(poses[part].basis)
+		_expect(turned == moving_meshes.has(part.mesh) and part.position.is_equal_approx(poses[part].origin),
+			"Portrait preserves local motion: %s / %s" % [definition.id, part.mesh.resource_name])
 
 func _check_model_framing(definition: EnemyDef, preview: EnemyIconPreview) -> void:
 	var bounds: AABB = preview.get_model_bounds()

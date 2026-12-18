@@ -18,6 +18,9 @@ var _model_bounds: AABB = AABB()
 var _scroll: ScrollContainer = null
 var _source_scene: PackedScene = null
 var _preview_materials: Dictionary = {}
+var _spin_rates: Dictionary[MeshInstance3D, float] = {}
+var _rotors: Dictionary[MeshInstance3D, MachineRotorRig.Rotor] = {}
+var _idle_pose: EnemyIdleRig.PortraitPose = null
 var _active: bool = false
 var _has_model: bool = false
 var _frame_elapsed: float = 0.0
@@ -45,7 +48,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_sync_activity)
 	_sync_activity.call_deferred()
 
-## Only copied visual meshes enter this isolated world, never gameplay actors.
+## Only copied meshes and their visual bones enter this isolated world, never gameplay actors.
 func set_model(scene: PackedScene) -> bool:
 	if scene == null or _visual == null:
 		return false
@@ -54,11 +57,17 @@ func set_model(scene: PackedScene) -> bool:
 		return true
 	_has_model = false
 	_sync_activity()
+	_spin_rates.clear()
+	_rotors.clear()
+	_idle_pose = null
 	for child: Node in _visual.get_children():
 		child.free()
 	_preview_materials.clear()
 	var source: Node = scene.instantiate()
-	_copy_meshes(source, Transform3D.IDENTITY, true)
+	var rotors: Dictionary[Node3D, MachineRotorRig.Rotor] = {}
+	if source is MachineRotorRig:
+		rotors = (source as MachineRotorRig).create_rotors()
+	_copy_meshes(source, Transform3D.IDENTITY, true, rotors)
 	source.free()
 	if _visual.get_child_count() == 0:
 		return false
@@ -168,7 +177,8 @@ func _frame_model() -> void:
 	var vertical_radius: float = half.y * cos(elevation) + horizontal_radius * sin(elevation)
 	_camera.size = maxf(2.8, maxf(horizontal_radius, vertical_radius) * 2.0 * FRAME_PADDING)
 
-func _copy_meshes(source: Node, parent_transform: Transform3D, inherited_visible: bool) -> void:
+func _copy_meshes(source: Node, parent_transform: Transform3D, inherited_visible: bool,
+		rotors: Dictionary[Node3D, MachineRotorRig.Rotor]) -> void:
 	var combined: Transform3D = parent_transform
 	var shown: bool = inherited_visible
 	if source is Node3D:
@@ -181,6 +191,13 @@ func _copy_meshes(source: Node, parent_transform: Transform3D, inherited_visible
 			var mesh: MeshInstance3D = MeshInstance3D.new()
 			mesh.mesh = original.mesh
 			mesh.transform = combined
+			if original is AxialSpinMesh:
+				_spin_rates[mesh] = (original as AxialSpinMesh).spin_deg_per_sec
+			if rotors.has(original):
+				_rotors[mesh] = rotors[original]
+			if original.skin != null and original.owner is EnemyIdleRig:
+				mesh.skin = original.skin
+				_idle_pose = (original.owner as EnemyIdleRig).create_portrait_pose(mesh)
 			mesh.material_override = _preview_material(original.material_override)
 			mesh.material_overlay = _preview_material(original.material_overlay)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -188,7 +205,7 @@ func _copy_meshes(source: Node, parent_transform: Transform3D, inherited_visible
 				mesh.set_surface_override_material(surface, _preview_material(original.get_active_material(surface)))
 			_visual.add_child(mesh)
 	for child: Node in source.get_children():
-		_copy_meshes(child, combined, shown)
+		_copy_meshes(child, combined, shown, rotors)
 
 func _preview_material(material: Material) -> Material:
 	var standard: BaseMaterial3D = material as BaseMaterial3D
@@ -229,5 +246,11 @@ func _process(delta: float) -> void:
 	if _frame_elapsed < FRAME_INTERVAL_SEC:
 		return
 	_model_root.rotate_y(ROTATION_SPEED * _frame_elapsed)
+	for part: MeshInstance3D in _spin_rates:
+		AxialSpinMesh.advance(part, _spin_rates[part], _frame_elapsed)
+	for part: MeshInstance3D in _rotors:
+		_rotors[part].advance(part, _frame_elapsed)
+	if _idle_pose != null:
+		_idle_pose.advance(_frame_elapsed)
 	_frame_elapsed = 0.0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

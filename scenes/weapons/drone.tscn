@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bqn3c7xjednmf"]
 
 [ext_resource type="Script" uid="uid://dlguhvjm4ucax" path="res://scripts/weapons/drone_controller.gd" id="1_t8nxy"]
-[ext_resource type="PackedScene" uid="uid://lqb4ko30ihct" path="res://assets/meshes/drone.glb" id="2_xw7ck"]
+[ext_resource type="PackedScene" uid="uid://c5lt3luu5rjhc" path="res://scenes/weapons/drone_visual.tscn" id="2_xw7ck"]
 [ext_resource type="Script" uid="uid://cpylx0qda2jua" path="res://scripts/vfx/trail.gd" id="3_xw7ck"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_t8nxy"]
@@ -31,5 +31,5 @@ debug_fill = false
 
 [node name="Trail" type="MeshInstance3D" parent="." unique_id=1199572621]
 script = ExtResource("3_xw7ck")
-target_path = NodePath("..")
+target_path = NodePath("../DroneMesh")
 width_m = 0.05

@@ -5,6 +5,10 @@ const SHIP_SCENE: PackedScene = preload("res://scenes/ship/ship.tscn")
 const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const TARGET_SCENE: PackedScene = preload("res://scenes/targets/target_object.tscn")
 const CORVETTE: EnemyDef = preload("res://content/data/enemies/merc_corvette_mk1.tres")
+const FRIGATE: EnemyDef = preload("res://content/data/enemies/merc_frigate_mk1.tres")
+const DESTROYER: EnemyDef = preload("res://content/data/enemies/merc_destroyer_mk1.tres")
+const CRUISER: EnemyDef = preload("res://content/data/enemies/merc_cruiser_mk1.tres")
+const CARRIER: EnemyDef = preload("res://content/data/enemies/merc_carrier_mk1.tres")
 const BOSS_PATHS: Array[String] = [
 	"res://content/data/enemies/merc_contract_enforcer_mk1.tres",
 	"res://content/data/enemies/merc_vanguard_flagship_mk1.tres",
@@ -47,6 +51,28 @@ func _run_checks() -> void:
 	_check_tight_pair_and_projection()
 	await _new_arena()
 	await _check_clearance_and_collision()
+	await _new_arena()
+	await _check_sentinel_ring()
+	await _new_arena()
+	await _check_machine_layers(
+		preload("res://content/data/enemies/machine_warden_mk1.tres"),
+		[^"MachineWardenShieldsMesh", ^"MachineWardenSensorRing1Mesh", ^"MachineWardenSensorRing2Mesh"],
+		[^"MachineWardenBodyMesh"], -33.0, 85.586696)
+	await _new_arena()
+	await _check_machine_layers(
+		preload("res://content/data/enemies/machine_coremind_mk1.tres"),
+		[^"MachineCoremindInnerSphereMesh", ^"MachineCoremindSecondarySphereMesh", ^"MachineCoremindOuterSphereMesh"],
+		[^"MachineCoremindCoreMesh", ^"MachineCoremindShieldMesh"], -13.0, 112.583316)
+	await _new_arena()
+	await _check_machine_layers(
+		preload("res://content/data/enemies/machine_boss_1_mk1.tres"),
+		[
+			^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_back_orbiters",
+			^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_front_orbiters",
+			^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_inner_orbiters",
+			^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_outer_orbiters"
+		],
+		[^"MachineBoss1Mesh/machine_boss_1_root/machine_boss_1_core"], -148.0, 277.128115)
 	await _new_arena()
 	await _check_committed_states()
 	await _new_arena()
@@ -219,13 +245,24 @@ func _check_clearance_and_collision() -> void:
 	_service._scan_proximity()
 	_service.take_pulse(enemy)
 	_check(enemy.collision_layer == layer_before and enemy.collision_mask == mask_before, "Spacing never changes actor collision layers or masks")
-	var corvette: Enemy = _spawn_actor(CORVETTE, Vector3(0.0, 0.0, -700.0))
-	corvette.set_physics_process(false)
-	_check(corvette.collision_layer == 8 and corvette.collision_mask == 0, "Shipped Mercs retain their targetable, noncolliding physics setup")
-	var full_radius: float = _service.get_clearance_radius(corvette)
-	corvette.play_warp_in()
-	await _wait_frames(2)
-	_check(corvette.get_visual_model_root().scale.x < 1.0 and is_equal_approx(_service.get_clearance_radius(corvette), full_radius), "Warp-in shrink preserves the cached full-size ship clearance")
+	await _check_warp_clearance(CORVETTE, 30.643107)
+	await _check_warp_clearance(FRIGATE, 37.575632)
+	await _check_warp_clearance(DESTROYER, 51.502427)
+	await _check_warp_clearance(CRUISER, 66.346628)
+	await _check_warp_clearance(CARRIER, 66.379590)
+	await _check_warp_clearance(preload("res://content/data/enemies/merc_contract_enforcer_mk1.tres"), 78.156893)
+	await _check_warp_clearance(preload("res://content/data/enemies/merc_contract_enforcer_practice.tres"), 78.156893)
+	await _check_warp_clearance(preload("res://content/data/enemies/merc_vanguard_flagship_mk1.tres"), 99.002525)
+	await _check_warp_clearance(preload("res://content/data/enemies/merc_vanguard_flagship_practice.tres"), 99.002525)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_sporeling_mk1.tres"), 23.338387)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_carapace_mk1.tres"), 46.466246)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_broodmother_mk1.tres"), 51.244521)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_devourer_mk1.tres"), 66.07315)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_hive_queen_mk1.tres"), 63.588212)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_nestbreaker_matron_mk1.tres"), 117.167115)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_nestbreaker_matron_practice.tres"), 117.167115)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_first_queen_mk1.tres"), 107.690252)
+	await _check_warp_clearance(preload("res://content/data/enemies/bug_first_queen_practice.tres"), 107.690252)
 	var wreck: TargetObject = TARGET_SCENE.instantiate() as TargetObject
 	wreck.freeze = true
 	wreck.player_ship = _ship
@@ -234,7 +271,69 @@ func _check_clearance_and_collision() -> void:
 	wreck.global_position = Vector3(500.0, 0.0, -300.0)
 	var replacement_radius: float = _service.get_clearance_radius(wreck)
 	await _wait_frames(2)
-	_check(replacement_radius > 8.0 and is_equal_approx(_service.get_clearance_radius(wreck), replacement_radius), "Configured wreck clearance includes its replacement model and ignores the queued placeholder")
+	_check(is_equal_approx(replacement_radius, 30.602145) and is_equal_approx(_service.get_clearance_radius(wreck), replacement_radius),
+		"Medium Wreck retains its original formation clearance after the visual swap")
+
+func _check_warp_clearance(definition: EnemyDef, expected: float) -> void:
+	var actor: Enemy = _spawn_actor(definition, Vector3(0.0, 0.0, -700.0))
+	actor.set_physics_process(false)
+	_check(actor.collision_layer == 8 and actor.collision_mask == 0, "%s stays targetable without body collisions" % definition.id)
+	_check(is_equal_approx(_service.get_clearance_radius(actor), expected), "%s retains its original formation clearance" % definition.id)
+	actor.play_warp_in()
+	await _wait_frames(2)
+	_check(actor.get_visual_model_root().scale.x < 1.0 and is_equal_approx(_service.get_clearance_radius(actor), expected),
+		"%s keeps full-size clearance during warp-in" % definition.id)
+	actor.queue_free()
+
+func _check_sentinel_ring() -> void:
+	var definition: EnemyDef = load("res://content/data/enemies/machine_sentinel_mk1.tres") as EnemyDef
+	var sentinel: Enemy = _spawn_actor(definition, Vector3(0.0, 0.0, -350.0))
+	sentinel.freeze = true
+	sentinel.set_physics_process(false)
+	var model: Node3D = sentinel.get_visual_model_root()
+	var ring: Node3D = model.get_node("Ring/Ring") as Node3D
+	var start: Basis = ring.basis
+	var fixed: Array[Node3D] = [model.get_node("Core/CoreBody"), model.get_node("SensorArray"), sentinel.get_muzzle_socket()]
+	var poses: Array[Transform3D] = []
+	for part: Node3D in fixed:
+		poses.append(part.global_transform)
+	await _wait_frames(12)
+	_check(not ring.basis.is_equal_approx(start) and ring.basis.z.is_equal_approx(start.z), "Vigil's ring spins in its own plane")
+	for index: int in fixed.size():
+		_check(fixed[index].global_transform.is_equal_approx(poses[index]), "Ring motion leaves %s fixed" % fixed[index].name)
+	_check(is_equal_approx(_service.get_clearance_radius(sentinel), 35.443617), "Vigil retains the original Sentinel clearance")
+
+func _check_machine_layers(definition: EnemyDef, rotating: Array[NodePath], fixed: Array[NodePath],
+		muzzle_z: float, clearance: float) -> void:
+	var actor: Enemy = _spawn_actor(definition, Vector3(0.0, 0.0, -375.0))
+	actor.freeze = true
+	actor.set_physics_process(false)
+	var model: Node3D = actor.get_visual_model_root()
+	var poses: Dictionary[Node3D, Transform3D] = {}
+	for path: NodePath in rotating:
+		var part: Node3D = model.get_node(path) as Node3D
+		poses[part] = part.transform
+	var stationary: Dictionary[Node3D, Transform3D] = {}
+	for path: NodePath in fixed:
+		var part: Node3D = model.get_node(path) as Node3D
+		stationary[part] = part.global_transform
+	var socket: Marker3D = actor.get_muzzle_socket()
+	stationary[socket] = socket.global_transform
+	if actor is EnemyBoss:
+		var boss: EnemyBoss = actor as EnemyBoss
+		_check(boss._weapon_sockets.size() == 4, "Seraph keeps all four configured boss sockets")
+		for mount: BossWeaponSocket in boss._weapon_sockets:
+			stationary[mount] = mount.global_transform
+	await _wait_frames(12)
+	for part: Node3D in poses:
+		_check(not part.basis.is_equal_approx(poses[part].basis) and part.position.is_equal_approx(poses[part].origin),
+			"%s rotates in place" % part.name)
+		if actor is EnemyBoss:
+			_check(part.basis.z.is_equal_approx(poses[part].basis.z), "%s stays in its orbital plane" % part.name)
+	for part: Node3D in stationary:
+		_check(part.global_transform.is_equal_approx(stationary[part]), "%s holds %s fixed" % [definition.display_name, part.name])
+	_check(socket.position.is_equal_approx(Vector3(0.0, 0.0, muzzle_z)), "%s keeps its original muzzle" % definition.display_name)
+	_check(is_equal_approx(_service.get_clearance_radius(actor), clearance), "%s retains its original clearance" % definition.display_name)
 
 func _check_committed_states() -> void:
 	for path: String in BOSS_PATHS:
@@ -249,7 +348,7 @@ func _check_committed_states() -> void:
 		boss.set("_attack_state", &"cadence")
 		boss.queue_free()
 		await _wait_frames(2)
-	var merc: MercEnemy = _spawn_actor(load("res://content/data/enemies/merc_destroyer_mk1.tres") as EnemyDef, Vector3(0.0, 0.0, -500.0)) as MercEnemy
+	var merc: MercEnemy = _spawn_actor(DESTROYER, Vector3(0.0, 0.0, -500.0)) as MercEnemy
 	var bug: BugEnemy = _spawn_actor(load("res://content/data/enemies/bug_devourer_mk1.tres") as EnemyDef, Vector3(100.0, 0.0, -500.0)) as BugEnemy
 	var grey: GreyEnemy = _spawn_actor(load("res://content/data/enemies/grey_seeker_mk1.tres") as EnemyDef, Vector3(-100.0, 0.0, -500.0)) as GreyEnemy
 	for actor: Enemy in [merc, bug, grey]:

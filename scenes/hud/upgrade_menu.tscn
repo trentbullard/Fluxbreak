@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://vui0na1ujbtt"]
 
 [ext_resource type="Script" uid="uid://yd5vh5eayilh" path="res://scripts/hud/upgrade_menu.gd" id="1_upgrade"]
+[ext_resource type="Script" uid="uid://sh2jgurigx4b" path="res://scripts/hud/bevel_button.gd" id="bevel_button"]
 [ext_resource type="Script" uid="uid://f3a4tqbwupk2" path="res://content/defs/upgrade_def.gd" id="2_b55ha"]
 [ext_resource type="Resource" uid="uid://cjl7i8ndls66u" path="res://content/data/upgrades/upgrade_reinforced_bulkheads_1.tres" id="2_bulkhead"]
 [ext_resource type="Resource" uid="uid://co8i1xw33rdoh" path="res://content/data/upgrades/upgrade_adaptive_shield_matrix_1.tres" id="3_shield"]
@@ -32,18 +33,6 @@
 [ext_resource type="Resource" uid="uid://bfan0e6ofdf00" path="res://content/data/upgrades/upgrade_coherence_relay_2.tres" id="26_beam_utility2"]
 [ext_resource type="Resource" path="res://content/data/upgrades/upgrade_offer_memory_default.tres" id="27_offer_memory"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fs0iu"]
-bg_color = Color(0, 0, 0, 0)
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
 [node name="UpgradeMenu" type="CanvasLayer" unique_id=1857200132]
 layer = 3
 script = ExtResource("1_upgrade")
@@ -52,16 +41,7 @@ available_weapons = Array[ExtResource("9_tt14d")]([ExtResource("8_pulse"), ExtRe
 offer_memory_def = ExtResource("27_offer_memory")
 
 [node name="Close" type="Button" parent="." unique_id=1953688831]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -75.0
-offset_bottom = 75.0
-grow_horizontal = 0
 tooltip_text = "Close menu without purchasing"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 47
-theme_override_styles/focus = SubResource("StyleBoxFlat_fs0iu")
-text = "×"
-flat = true
-icon_alignment = 1
+accessibility_name = "Close menu without purchasing"
+script = ExtResource("bevel_button")
+is_close = true

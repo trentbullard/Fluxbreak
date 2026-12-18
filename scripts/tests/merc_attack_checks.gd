@@ -179,7 +179,11 @@ func _check_boss_escort_and_scaling() -> void:
 	boss.freeze = true
 	boss.explosion_scene = null
 	_expect(boss._weapon_sockets.size() == 2, "The shipped boss model exposes both weapon sockets")
-	if not boss._weapon_sockets.is_empty():
+	if boss._weapon_sockets.size() == 2:
+		_expect(boss._weapon_sockets[0].get_shot_origin().is_equal_approx(boss.to_global(Vector3(-36.0, 0.0, -68.0))),
+			"Enforcer's first socket keeps the port corridor muzzle")
+		_expect(boss._weapon_sockets[1].get_shot_origin().is_equal_approx(boss.to_global(Vector3(36.0, 0.0, -68.0))),
+			"Enforcer's second socket keeps the starboard salvo muzzle")
 		var base_damage: float = boss._weapon_sockets[0].weapon.damage_min
 		_expect(is_equal_approx(boss._weapon_sockets[0].eff_damage_min, base_damage * 2.0), "Boss socket weapons inherit enemy spawn damage scaling")
 	_expect(int(spawner.get_alive_counts()["enemies"]) == 1, "Spawner accounts for the boss")

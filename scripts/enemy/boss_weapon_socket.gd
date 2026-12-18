@@ -100,6 +100,7 @@ func _rebuild_visual() -> void:
 
 	if weapon != null and weapon.shot_sound != null:
 		var shot_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		shot_player.bus = &"Effects"
 		shot_player.stream = weapon.shot_sound
 		shot_player.volume_db = -5.0
 		add_child(shot_player)

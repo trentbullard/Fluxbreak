@@ -1,6 +1,9 @@
 # combat_stats.gd (autoload godot 4.6.3)
 extends Node
 
+## Unsmeared frame totals for short-lived feedback. Wave tuning keeps its own EMAs.
+signal combat_activity(damage_taken: float, enemy_kills: int)
+
 @export var dps_tau_sec: float = 3.0
 @export var damage_taken_tau_sec: float = 4.0
 @export var kill_tau_sec: float = 5.0
@@ -114,6 +117,8 @@ func _process(delta: float) -> void:
 		inst_damage_taken = _frame_damage_taken / delta
 		inst_enemy_kills = _frame_enemy_kills / delta
 		inst_enemy_kill_pressure = _frame_enemy_kill_pressure / delta
+	if _frame_damage_taken > 0.0 or _frame_enemy_kills > 0.0:
+		combat_activity.emit(_frame_damage_taken, int(_frame_enemy_kills))
 	_frame_damage = 0.0
 	_frame_damage_taken = 0.0
 	_frame_enemy_kills = 0.0

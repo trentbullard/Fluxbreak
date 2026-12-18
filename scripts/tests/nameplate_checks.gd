@@ -89,24 +89,51 @@ func _build_fixture() -> void:
 func _check_view_contract() -> void:
 	var ui: TargetNameplate = PLATE.instantiate() as TargetNameplate
 	add_child(ui)
-	ui.show_combat("Greys", "Probe", "1.2km", 75.25, 100.0, 0.0, 200.0)
+	ui.show_combat("Probe", "1200m", 75.25, 100.0, 0.0, 200.0)
 	await _frames(2)
-	_check(_text(ui, "Combat/Header/Faction") == "GREYS" and _text(ui, "Combat/Identity/Name") == "Probe", "Combat identity separates authored faction and unit name")
-	_check(_text(ui, "Combat/Header/Distance") == "1.2km", "The view preserves the manager's formatted distance")
+	_check(_combat_text(ui) == ["0", "1200m", "76", "Probe"], "Name, range and current points appear without faction, prefixes or maxima")
+	for resource: String in ["Hull", "Shield"]:
+		var row: Control = _row(ui, resource)
+		var caption: Label = row.get_node_or_null("Caption") as Label
+		_check(row.size == Vector2(196, 9) and caption != null and caption.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT
+			and caption.get_global_rect().end.x == row.get_global_rect().end.x - 6.0,
+			"%s points align inside the angled end without shortening the bar" % resource)
+	_check(ui.get_combined_minimum_size() == Vector2(196, 36), "A shielded plate fits the 196 by 36 design")
+	var name_label: Label = ui.get_node("Combat/Identity/Name") as Label
+	var distance: Label = ui.get_node("Combat/Header/Distance") as Label
+	var name_rect: Rect2 = name_label.get_global_rect()
+	var distance_rect: Rect2 = distance.get_global_rect()
+	_check(name_rect.end.x < distance_rect.position.x and absf(name_rect.get_center().y - distance_rect.get_center().y) <= 1.0,
+		"Name and range share one line without overlapping")
+	_check(_row(ui, "Hull").get_global_rect().end.y == _row(ui, "Shield").global_position.y, "Hull sits directly above the shield")
 	_check(_row(ui, "Shield").visible and is_zero_approx(ui.get("_shield_ratio")), "A depleted shield with positive capacity stays visible and empty")
-	_check(_text(ui, "Combat/Shield/Caption") == "SHLD  0 / 200", "Depleted shield caption shows zero and its real capacity")
 	_check(is_equal_approx(float(ui.get("_hull_ratio")), 0.7525), "Hull fill uses the unrounded current/capacity ratio")
-	_check(_text(ui, "Combat/Hull/Caption") == "HULL  76 / 100", "Small positive fractional health remains visible in numeric captions")
-	ui.show_combat("Bugs", "Sporeling", "300m", -8.0, 100.0, 0.0, 0.0)
+	ui.show_combat("Probe", "1200m", 0.25, 100.0, 0.0, 200.0)
+	_check(_combat_text(ui) == ["0", "1", "1200m", "Probe"], "A surviving fraction of a point does not display as destroyed")
+	ui.show_combat("Nestbreaker Matron", "30.0km", 100.0, 100.0, 1.0, 1.0)
+	await _frames(2)
+	for label: Label in [name_label, distance]:
+		var font: Font = label.get_theme_font("font")
+		var width: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		_check(width <= label.size.x and label.get_global_rect().end.x <= 196.0, "The full %s label fits alongside the other field" % label.text)
+	ui.show_combat("Vanguard Flagship", "391m", 7600.0, 7600.0, 1200.0, 1200.0)
+	_check(_combat_text(ui) == ["1200", "391m", "7600", "Vanguard Flagship"], "Current points refresh even when both fill ratios stay full")
+	ui.show_combat("Sporeling", "300m", -8.0, 100.0, 0.0, 0.0)
+	_check(_combat_text(ui) == ["0", "300m", "Sporeling"], "Shieldless units show the hull count only and never display negative points")
 	_check(not _row(ui, "Shield").visible and is_zero_approx(ui.get("_shield_ratio")), "Shieldless units hide the shield row without invalid division")
-	_check(is_zero_approx(ui.get("_hull_ratio")) and _text(ui, "Combat/Hull/Caption") == "HULL  0 / 100", "Negative hull safely clamps to an empty bar and zero caption")
-	ui.show_combat("Mercs", "Corvette", "500m", 300.0, 100.0, 400.0, 200.0)
+	_check(ui.get_combined_minimum_size() == Vector2(196, 27), "A shieldless contact leaves no empty second row")
+	_check(is_zero_approx(ui.get("_hull_ratio")), "Negative hull safely clamps to an empty bar")
+	ui.show_combat("Corvette", "500m", 300.0, 100.0, 400.0, 200.0)
 	_check(is_equal_approx(float(ui.get("_hull_ratio")), 1.0) and is_equal_approx(float(ui.get("_shield_ratio")), 1.0), "Over-capacity resource fills cannot escape their tracks")
-	ui.show_combat("Neutral", "Expired", "0m", 0.0, 0.0, INF, NAN)
+	ui.show_combat("Expired", "0m", 0.0, 0.0, INF, NAN)
 	_check(is_zero_approx(ui.get("_hull_ratio")) and is_zero_approx(ui.get("_shield_ratio")) and not _row(ui, "Shield").visible, "Zero and nonfinite capacities/values remain finite and safe")
+	ui.show_combat("Probe", "1200m", INF, 100.0, NAN, 200.0)
+	_check(_combat_text(ui) == ["0", "0", "1200m", "Probe"], "Nonfinite current points safely display zero")
 	ui.show_auxiliary("Factory [ATK]\n1200m", Color.GOLD)
 	_check(not (ui.get_node("Combat") as Control).visible and (ui.get_node("HBox") as Control).visible, "Auxiliary POI mode completely hides combat rows")
-	_check(_text(ui, "Combat/Header/Faction").is_empty() and _text(ui, "Combat/Identity/Name").is_empty() and _text(ui, "Combat/Hull/Caption").is_empty(), "Changing combat to auxiliary clears all former combat text")
+	_check(_text(ui, "Combat/Header/Distance").is_empty() and _text(ui, "Combat/Identity/Name").is_empty(), "Changing combat to auxiliary clears all former combat text")
+	for caption: Label in ui.find_children("Caption", "Label", true, false):
+		_check(caption.text.is_empty(), "Recycled plates clear both numeric overlays")
 	ui.reset_display()
 	_check(_text(ui, "HBox/Label").is_empty() and not (ui.get_node("HBox/StateIndicator") as Control).visible and not (ui.get_node("Combat") as Control).visible, "Reset clears auxiliary text, indicators, and combat presentation")
 	ui.scale = Vector2(0.2, 0.2)
@@ -115,9 +142,8 @@ func _check_view_contract() -> void:
 	_check_mouse_ignored(ui)
 	var child_count: int = ui.get_child_count()
 	for index: int in range(100):
-		ui.show_combat("Machines", "Drone", "900m", float(index), 100.0, 10.0, 10.0)
+		ui.show_combat("Drone", "900m", float(index), 100.0, 10.0, 10.0)
 	_check(ui.get_child_count() == child_count, "Repeated health refreshes do not construct extra UI nodes")
-	_check(TargetNameplate.SHIELD_COLOR.b > TargetNameplate.SHIELD_COLOR.r and TargetNameplate.HULL_COLOR.r > TargetNameplate.HULL_COLOR.b, "Shield and hull retain distinct blue and red bar colors")
 	ui.free()
 
 func _check_real_definitions() -> void:
@@ -129,25 +155,28 @@ func _check_real_definitions() -> void:
 		if ui == null:
 			_clear_fixtures()
 			continue
-		_check(_text(ui, "Combat/Header/Faction") == enemy.get_faction_display_name().to_upper() and _text(ui, "Combat/Identity/Name") == enemy.display_name, "%s displays its real faction and authored name" % identity)
+		_check(_text(ui, "Combat/Identity/Name") == enemy.display_name and _text(ui, "Combat/Header/Distance") == "1000m", "%s displays its authored name and range" % identity)
 		_check(enemy.eff_max_hull > enemy.def.max_hull, "%s fixture has effective scaled hull distinct from base hull" % identity)
-		_check(is_equal_approx(float(ui.get("_hull_ratio")), 1.0) and _text(ui, "Combat/Hull/Caption").ends_with("/ %d" % int(ceil(enemy.eff_max_hull))), "%s uses effective scaled maximum hull" % identity)
+		_check(is_equal_approx(float(ui.get("_hull_ratio")), 1.0), "%s starts at full hull" % identity)
 		_check(_row(ui, "Shield").visible == (enemy.eff_max_shield > 0.0), "%s only displays an authored positive shield capacity" % identity)
 		enemy.apply_damage(enemy.eff_max_shield + enemy.eff_max_hull * 0.25)
 		_manager._sync_targets()
 		_check(is_equal_approx(float(ui.get("_hull_ratio")), 0.75), "%s damage updates the real hull ratio" % identity)
+		_check(_row_text(ui, "Hull") == str(ceili(enemy.hull)), "%s damage updates current hull points" % identity)
 		if enemy.eff_max_shield > 0.0:
-			_check(_row(ui, "Shield").visible and is_zero_approx(ui.get("_shield_ratio")), "%s depleted shields remain displayed" % identity)
+			_check(_row(ui, "Shield").visible and is_zero_approx(ui.get("_shield_ratio")) and _row_text(ui, "Shield") == "0", "%s depleted shields remain displayed at zero" % identity)
 			enemy._on_regen_tick()
 			_manager._sync_targets()
 			_check(is_equal_approx(float(ui.get("_shield_ratio")), enemy.shield / enemy.eff_max_shield), "%s actual regeneration updates its shield bar" % identity)
+			_check(_row_text(ui, "Shield") == str(ceili(enemy.shield)), "%s regeneration updates current shield points" % identity)
 		_clear_fixtures()
 	for identity: String in ["asteroid_small", "wreck_medium"]:
 		var target: TargetObject = _target(identity)
 		target.hull = target.max_hull * 0.4
 		_manager._sync_targets()
 		var ui: TargetNameplate = _plate_for(target)
-		_check(_text(ui, "Combat/Header/Faction") == "NEUTRAL" and _text(ui, "Combat/Identity/Name") == target.def.display_name, "%s is explicitly Neutral with its authored name" % identity)
+		_check(_text(ui, "Combat/Identity/Name") == target.def.display_name and _text(ui, "Combat/Header/Distance") == "1000m"
+			and _row_text(ui, "Hull") == str(ceili(target.hull)), "%s shows the salvage name, range and remaining hull" % identity)
 		_check(is_equal_approx(float(ui.get("_hull_ratio")), 0.4) and not _row(ui, "Shield").visible, "%s displays target hull and hides absent shields" % identity)
 		_clear_fixtures()
 
@@ -187,10 +216,12 @@ func _check_distance_scaling() -> void:
 	_camera.position = Vector3.ZERO
 	_clear_fixtures()
 	var target: TargetObject = _target("wreck_medium")
-	for distance: float in [300.0, 1000.0, 6000.0]:
+	var salvage_ranges: Dictionary[float, String] = {300.0: "300m", 1000.0: "1000m", 3000.0: "3000m", 6000.0: "6.0km"}
+	for distance: float in salvage_ranges:
 		target.position.z = -distance
 		_manager._sync_targets()
 		var ui: TargetNameplate = _plate_for(target)
+		_check(_text(ui, "Combat/Header/Distance") == salvage_ranges[distance], "Salvage shows the same units at %dm" % int(distance))
 		_check(is_equal_approx(ui.scale.x, clampf(400.0 / maxf(distance, 400.0), 0.2, 1.0)), "Stationary salvage uses the same perspective scale as enemies at %dm" % int(distance))
 	_clear_fixtures()
 	await _frames(2)
@@ -207,7 +238,7 @@ func _check_pool_and_markers() -> void:
 	var ui: TargetNameplate = _plate_for(poi)
 	_check(ui == initial, "A freed enemy's pooled plate is reused for a POI")
 	_check(ui.scale.is_equal_approx(Vector2.ONE), "A POI reusing a distant combat plate retains full navigation size")
-	_check(not (ui.get_node("Combat") as Control).visible and _text(ui, "Combat/Header/Faction").is_empty(), "Enemy-to-POI reuse leaks no title or health rows")
+	_check(not (ui.get_node("Combat") as Control).visible and _text(ui, "Combat/Identity/Name").is_empty(), "Enemy-to-POI reuse leaks no title or health rows")
 	var indicator: ColorRect = ui.get_node("HBox/StateIndicator") as ColorRect
 	_check(indicator.visible and indicator.color.is_equal_approx(NameplateManager.POI_UNVISITED_COLOR) and _text(ui, "HBox/Label").contains("[ATK]"), "Unvisited POI retains its cyan state indicator and type tag")
 	_docking._visited_pois.append(poi.get_instance_id())
@@ -245,10 +276,11 @@ func _check_projection_and_lifecycle() -> void:
 	enemy.position = Vector3(0.0, 0.0, -31000.0)
 	_manager._sync_targets()
 	_check(not _manager._map.has(enemy), "Targets beyond the unchanged nameplate range are hidden")
-	for distance: float in [3000.0, 3001.0, 12000.0]:
+	var ranges: Dictionary[float, String] = {1200.0: "1200m", 3000.0: "3000m", 3001.0: "3.0km", 12000.0: "12.0km"}
+	for distance: float in ranges:
 		enemy.position = Vector3(0.0, 0.0, -distance)
 		_manager._sync_targets()
-		_check(_text(_plate_for(enemy), "Combat/Header/Distance") == HudDistanceFormatter.format_distance(distance), "Distance formatting remains consistent at %dm" % int(distance))
+		_check(_text(_plate_for(enemy), "Combat/Header/Distance") == ranges[distance], "Range reads %s at %dm" % [ranges[distance], int(distance)])
 	for distance: float in [300.0, 1000.0, 12000.0]:
 		for screen_point: Vector2 in [Vector2(1.0, 1.0), Vector2(1279.0, 1.0), Vector2(1.0, 719.0), Vector2(1279.0, 719.0)]:
 			enemy.position = _camera.project_position(screen_point, distance)
@@ -347,6 +379,58 @@ func _total_plate_area() -> float:
 		area += ui.get_global_rect().get_area()
 	return area
 
+func _check_glass_render() -> void:
+	# Magnify the real controls to sample the thin cuts without subpixel ambiguity.
+	var previous_oversampling: float = get_viewport().oversampling_override
+	get_viewport().oversampling_override = 4.0
+	var plates: Array[TargetNameplate] = []
+	for index: int in range(2):
+		var plate: TargetNameplate = PLATE.instantiate() as TargetNameplate
+		add_child(plate)
+		if index == 0:
+			plate.show_combat("Sentinel Mk I", "378m", 154.0, 210.0, 35.0, 75.0)
+		else:
+			plate.show_combat("Vanguard Flagship", "3.1km", 7600.0, 7600.0, 0.0, 1200.0)
+		plate.position = Vector2(248, 144 + 288 * index)
+		plate.scale = Vector2.ONE * 4.0
+		plate.size = plate.get_combined_minimum_size()
+		plates.append(plate)
+	var image: Image = await _capture("nameplates_glass_4x.png")
+	get_viewport().oversampling_override = previous_oversampling
+	var partial: Image = image.get_region(Rect2i(248, 144, 784, 144))
+	var depleted: Image = image.get_region(Rect2i(248, 432, 784, 144))
+	var hull: Color = partial.get_pixel(80, 88)
+	var shield: Color = partial.get_pixel(80, 124)
+	_check(hull.r > 0.65 and hull.b < 0.4, "Upper glass is red hull")
+	_check(shield.b > 0.75 and shield.g > 0.5 and shield.r < 0.55, "Lower glass is icy blue shield")
+	_check(partial.get_pixel(80, 77).g > hull.g + 0.15, "The glass highlight is brighter than the body")
+	# The left edge of the last cell stays clear of even four-digit overlays.
+	var sky: Color = partial.get_pixel(650, 64)
+	_check(partial.get_pixel(650, 88) == sky and partial.get_pixel(650, 124) == sky and partial.get_pixel(650, 106) == sky,
+		"Empty interiors and the gap show the backdrop, not a dark track")
+	_check(partial.get_pixel(520, 88).r > 0.65 and partial.get_pixel(600, 88) == sky, "Hull can stop within the fourth cell")
+	_check(partial.get_pixel(340, 124).b > 0.75 and partial.get_pixel(400, 124) == sky, "Shield can stop independently within the third cell")
+	_check(depleted.get_pixel(650, 88).r > 0.65 and depleted.get_pixel(650, 124) == sky and depleted.get_pixel(650, 109).b > sky.b,
+		"A second plate keeps full hull and outlined but empty shields")
+	for sample: Image in [partial, depleted]:
+		for mid_y: int in [88, 124]:
+			_check(_has_right_digit(sample, mid_y), "White digits sit inside the right end of full, partial and empty bars")
+	# Center of each cut at mid-height, with filled glass three design pixels either side.
+	for cut: int in [161, 315, 469, 623]:
+		_check(depleted.get_pixel(cut, 88).r < 0.5 and depleted.get_pixel(cut - 12, 88).r > 0.65 and depleted.get_pixel(cut + 12, 88).r > 0.65,
+			"Hull has a visible 20%% division at x=%d" % cut)
+	for plate: TargetNameplate in plates:
+		plate.free()
+
+func _has_right_digit(sample: Image, mid_y: int) -> bool:
+	# Sample the last digit at 4x, away from the bright upper and lower rims.
+	for y: int in range(mid_y - 5, mid_y + 6):
+		for x: int in range(742, 760):
+			var ink: Color = sample.get_pixel(x, y)
+			if minf(ink.r, minf(ink.g, ink.b)) > 0.9:
+				return true
+	return false
+
 func _render_gallery() -> void:
 	_background = ColorRect.new()
 	_background.color = Color(0.015, 0.025, 0.055)
@@ -369,7 +453,9 @@ func _render_gallery() -> void:
 	_gallery_title.add_theme_constant_override("outline_size", 6)
 	_gallery_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_gallery_title)
-	_gallery_title.text = "Combat nameplates shrink with distance; navigation markers retain their size"
+	_gallery_title.text = "Glass Outline  |  4× detail  |  Partial and depleted shields"
+	await _check_glass_render()
+	_gallery_title.text = "Combat nameplates at full size and at range; navigation markers retain their size"
 	var all_nodes: Array[Node3D] = []
 	for identity: String in DEFINITIONS:
 		var enemy: Enemy = _enemy(identity)
@@ -383,7 +469,9 @@ func _render_gallery() -> void:
 	all_nodes.append(_poi())
 	all_nodes.append(_gateway())
 	for index: int in range(all_nodes.size()):
-		all_nodes[index].position = _camera.project_position(Vector2(220.0 + float(index % 3) * 420.0, 235.0 + float(index / 3) * 215.0), 1500.0)
+		var point: Vector2 = Vector2(220.0 + float(index % 3) * 420.0, 235.0 + float(index / 3) * 215.0)
+		var direction: Vector3 = _camera.project_position(point, 1.0).normalized()
+		all_nodes[index].position = direction * (800.0 if index == 2 else 300.0)
 	_manager._sync_targets()
 	await _frames(4)
 	_manager._sync_targets()
@@ -473,8 +561,20 @@ func _clear_fixtures() -> void:
 func _text(ui: Control, path: String) -> String:
 	return (ui.get_node(path) as Label).text
 
+func _combat_text(ui: TargetNameplate) -> Array[String]:
+	var texts: Array[String] = []
+	for label: Label in ui.get_node("Combat").find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			texts.append(label.text)
+	texts.sort()
+	return texts
+
 func _row(ui: Control, resource_name: String) -> Control:
 	return ui.get_node("Combat/" + resource_name) as Control
+
+func _row_text(ui: Control, resource_name: String) -> String:
+	var caption: Label = _row(ui, resource_name).get_node_or_null("Caption") as Label
+	return caption.text if caption != null else ""
 
 func _check_mouse_ignored(node: Node) -> void:
 	if node is Control:
@@ -482,12 +582,13 @@ func _check_mouse_ignored(node: Node) -> void:
 	for child: Node in node.get_children():
 		_check_mouse_ignored(child)
 
-func _capture(filename: String) -> void:
+func _capture(filename: String) -> Image:
 	await _frames(3)
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
 	var result: Error = image.save_png(_output.path_join(filename))
 	_check(result == OK and image.get_width() == 1280 and image.get_height() == 720, "Rendered %s at 1280 x 720" % filename)
+	return image
 
 func _frames(count: int) -> void:
 	for index: int in range(count):

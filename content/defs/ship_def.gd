@@ -8,6 +8,8 @@ class_name ShipDef
 @export var loadout: ShipLoadoutDef
 @export var starter_weapon_options: Array[ShipStarterWeaponOptionDef] = []
 @export var visuals: ShipVisualDef
+## Optional flight-only engine loops and maneuvering jet holds and releases.
+@export var flight_audio: ShipAudioDef
 
 @export var explosion_scene: PackedScene
 

@@ -99,6 +99,7 @@ func apply_weapon(w: WeaponDef, team_id_val: int) -> void:
 	weapon_changed.emit(_weapon)
 	if shot_sound != null:
 		shot_sound.stream = w.shot_sound if w != null else null
+		shot_sound.volume_db = w.shot_volume_db if w != null else 0.0
 		shot_sound.max_polyphony = max_shot_sounds
 	_refresh_effective_weapon_stats()
 	_runtime = next_runtime

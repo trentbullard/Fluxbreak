@@ -3,6 +3,7 @@ extends Node3D
 const SHIP: PackedScene = preload("res://scenes/ship/ship.tscn")
 const CARRIER: ShipDef = preload("res://content/data/ships/drone_carrier.tres")
 const PULSE: WeaponDef = preload("res://content/data/weapons/pulse_mk1.tres")
+const LASER: WeaponDef = preload("res://content/data/weapons/laser_bolt_mk1.tres")
 const BEAM: BeamWeaponDef = preload("res://content/data/weapons/particle_beam_mk1.tres")
 const Distribution = FireControlState.Distribution
 const Priority = FireControlState.Priority
@@ -52,8 +53,11 @@ func _run_checks() -> void:
 	_check_priorities()
 	_check_cross_group_damage()
 	_check_projectiles()
+	_check_laser_exciters()
 	_check_beams()
+	_check_iris_feedback()
 	_check_bays()
+	_check_sling()
 	_check_sector_change()
 	await _check_live_detector()
 	_clear_contacts()
@@ -229,9 +233,9 @@ func _check_cross_group_damage() -> void:
 			_controller._physics_process(0.11)
 			_check(_assigned(0) == y and _assigned(1) == (y if focus else x) and _assigned(2) == y, "Weakest changes on the next pass, independent of group order")
 
-func _fire(index: int) -> Projectile:
+func _fire(index: int, delta: float = 0.001) -> Projectile:
 	var before: int = get_child_count()
-	_guns[index].get_runtime().physics_process(0.001)
+	_guns[index].get_runtime().physics_process(delta)
 	var shot: Projectile = get_child(-1) as Projectile if get_child_count() > before else null
 	_check(shot != null, "Ready projectile weapon fires")
 	return shot
@@ -268,6 +272,37 @@ func _check_projectiles() -> void:
 	near.queue_free()
 	_check(_assigned(0) == null, "Queued destruction is invalid before tree exit")
 	_expect_pass([null], "Zero live targets clears the group")
+
+func _check_laser_exciters() -> void:
+	_equip([LASER, LASER])
+	var target: Contact = _add(60.0, 1000.0)
+	_expect_pass([target, target], "Both lasers have a firing solution")
+	# Hold one gun halfway through its cycle while the other fires twice.
+	var other: WeaponRuntime = _guns[1].get_runtime()
+	other.set_cooldown(_guns[1].eff_fire_rate)
+	other.physics_process(_guns[1].eff_fire_rate * 0.5)
+	var gun: PlayerTurret = _guns[0]
+	var step: float = gun.eff_fire_rate / 6.0
+	for cycle: int in range(2):
+		var shot: Projectile = _fire(0, step + 0.001)
+		if shot != null:
+			_check(shot.global_position.is_equal_approx(gun.muzzle.global_position), "Laser bolt starts at the muzzle")
+			shot.free()
+		_check(_laser_charge_matches(gun, 0), "Discharge resets all five exciters")
+		for count: int in range(1, 6):
+			gun.get_runtime().physics_process(step)
+			_check(_laser_charge_matches(gun, count), "Laser cycle %d has its first %d exciters lit" % [cycle + 1, count])
+		_check(_laser_charge_matches(_guns[1], 3), "A second laser retains its own charge")
+
+func _laser_charge_matches(gun: PlayerTurret, count: int) -> bool:
+	for index: int in range(1, 6):
+		var ring: MeshInstance3D = gun.visual_controller.get_node("Exciter/Ring%d" % index) as MeshInstance3D
+		var material: StandardMaterial3D = ring.get_active_material(0) as StandardMaterial3D
+		if not material.emission_enabled or material.emission.r <= maxf(material.emission.g, material.emission.b):
+			return false
+		if (material.emission_energy_multiplier > 1.0) != (index <= count):
+			return false
+	return true
 
 func _check_beams() -> void:
 	_equip([BEAM, BEAM])
@@ -316,6 +351,124 @@ func _check_beams() -> void:
 	_expect_pass([near, near], "A single-member beam group shares eligible targets with other groups")
 	far.hull = 10.0
 	_expect_pass([near, far], "An isolated beam is still not sticky when health changes")
+
+func _check_iris_feedback() -> void:
+	_equip([BEAM, BEAM])
+	var target: Contact = _add(80.0, 10000.0)
+	_expect_pass([target, target], "Both apertures track one contact")
+	var mounts: Array[TurretAssembly] = _manager.get_turret_assemblies()
+	var iris: ParticleBeamMk1TurretVisualController = mounts[0].visual_root.get_child(0) as ParticleBeamMk1TurretVisualController
+	var other: ParticleBeamMk1TurretVisualController = mounts[1].visual_root.get_child(0) as ParticleBeamMk1TurretVisualController
+	var gun: PlayerTurret = _guns[0]
+	var runtime: BeamWeaponRuntime = gun.get_runtime() as BeamWeaponRuntime
+	var half_lock: float = runtime.get_effective_lock_acquire_time() * 0.5
+	var tick: float = runtime.get_effective_tick_interval()
+	gun.eff_ramp_max_stacks = 4.0
+	runtime.physics_process(half_lock)
+	iris._physics_process(half_lock)
+	_check(iris._beam_state == Vector2(0.5, 0.0) and not iris._sizzle.playing, "Acquisition lights the optics without sizzle or stacks")
+	runtime.physics_process(half_lock)
+	iris._physics_process(half_lock)
+	_check(iris._beam_state == Vector2(1.0, 0.0) and not iris._field.visible, "Initial lock is not maximum power")
+	var lock_db: float = iris._sizzle.volume_db
+	var muzzle: Vector3 = gun.get_shot_origin()
+	var rotation_before: float = iris._iris.rotation.z
+	runtime.physics_process(tick * 2.0)
+	iris._physics_process(tick)
+	_check(iris._beam_state.y == 0.5 and iris._field.visible, "Two hits display half of a four-stack cap")
+	_check(iris._sizzle.volume_db > lock_db and iris._sizzle.pitch_scale > 1.0, "The beam grows louder and higher with stacks")
+	_check(iris._iris.rotation.z != rotation_before and gun.get_shot_origin().is_equal_approx(muzzle), "Spinning petals do not move the beam origin")
+	_check(other._beam_state == Vector2.ZERO and not other._sizzle.playing, "The second aperture is independent")
+	gun.eff_crit_chance = 1.0
+	runtime.physics_process(tick)
+	iris._physics_process(tick)
+	_check(iris._beam_state.y == 1.0, "A critical tick reaches full power")
+	gun.eff_crit_chance = 0.0
+	gun.eff_graze_on_hit = 1.0
+	runtime.physics_process(tick)
+	iris._physics_process(tick)
+	_check(iris._beam_state.y == 0.75, "A graze dims the beam without losing lock")
+	gun.eff_ramp_max_stacks = 0.0
+	runtime.physics_process(0.01)
+	iris._physics_process(0.01)
+	_check(iris._beam_state == Vector2(1.0, 0.0), "A disabled ramp cannot display a full gauge")
+	_controller._on_body_exited(target)
+	runtime.physics_process(tick)
+	iris._physics_process(tick)
+	_check(iris._beam_state == Vector2.ZERO and not iris._field.visible and not iris._sizzle.playing, "Breaking contact resets the field and stops the voice")
+
+func _check_sling() -> void:
+	var bay: WeaponDef = CARRIER.loadout.mounts[0].weapon
+	_equip([bay, bay])
+	var runtime: DroneBayWeaponRuntime = _guns[0].get_runtime() as DroneBayWeaponRuntime
+	var sling: DroneBayVisualController = _guns[0].visual_controller as DroneBayVisualController
+	var other: DroneBayVisualController = _guns[1].visual_controller as DroneBayVisualController
+	_check(sling != null and other != null, "Both bays bind Sling mechanisms")
+	if sling == null or other == null:
+		return
+	var muzzle: Vector3 = _guns[0].get_shot_origin()
+	runtime.physics_process(0.01)
+	var drone: DroneController = runtime._drone_slots[0].drone
+	_check(is_instance_valid(drone) and drone.global_position.is_equal_approx(muzzle), "Sling launches immediately at the authored release point")
+	var riptide: Mesh = drone._body.mesh
+	_check(riptide.resource_name == "Riptide", "The first slot launches Riptide")
+	var trail: Node = drone.get_node("Trail")
+	var samples: Array[Vector3] = trail.get("_points")
+	_check(samples.size() == 1 and samples[0].is_equal_approx(muzzle), "The drone trail starts on the rail, not at the world origin")
+	drone._physics_process(1.0 / 60.0)
+	var exit_point: Vector3 = _guns[0].muzzle.to_local(drone._body.global_position)
+	_check(exit_point.z < -0.25 and exit_point.y > 0.0, "The mesh clears the rail before turning toward the swarm")
+	drone._physics_process(0.15)
+	_check(drone._body.position == Vector3.ZERO, "The launch offset clears once the drone joins the swarm")
+	_check(sling._reserve == Vector3(0, 1, 1) and other._reserve == Vector3.ONE, "Only the launching bay spends a lamp")
+	_check(sling._left.rotation.z > 0.6 and sling._right.rotation.z < -0.6 and other._left.rotation.z == 0.0, "Both grips open on launch independently of other bays")
+	runtime.physics_process(0.8)
+	_check(sling._payload.visible and runtime.get_active_drone_count() == 1, "A loading mesh is not an extra deployed drone")
+	var yellowjacket: Mesh = sling._payload.mesh
+	_check(yellowjacket.resource_name == "Yellowjacket" and sling._payload.is_physics_processing(), "The second slot stages Yellowjacket with its fans running")
+	runtime.physics_process(0.21)
+	_check(not sling._payload.visible and runtime.get_active_drone_count() == 2, "The staged mesh clears on the actual release tick")
+	_check(runtime._drone_slots[1].drone._body.mesh == yellowjacket, "The second drone matches the staged model")
+	_check(is_equal_approx(sling._shuttle.position.z, sling._release.z) and _guns[0].get_shot_origin().is_equal_approx(muzzle), "Shuttle reaches the fixed muzzle without moving it")
+	runtime.physics_process(0.8)
+	var supernova: Mesh = sling._payload.mesh
+	_check(sling._payload.visible and supernova.resource_name == "Supernova" and not sling._payload.is_physics_processing(), "Supernova replaces the twin-fan model on the rail")
+	var second_bay: DroneBayWeaponRuntime = _guns[1].get_runtime() as DroneBayWeaponRuntime
+	second_bay.physics_process(0.01)
+	_check(second_bay._drone_slots[0].drone._body.mesh == riptide and sling._payload.mesh == supernova, "A second bay starts its own squadron")
+	runtime.physics_process(0.21)
+	_check(runtime._drone_slots[2].drone._body.mesh == supernova, "The third drone matches the staged model")
+	for tick: int in 60:
+		runtime.physics_process(1.0 / 60.0)
+	_check(sling._reserve == Vector3.ZERO and not sling._payload.visible and is_zero_approx(sling._left.rotation.z), "An empty bay parks without a phantom launch")
+	runtime.eff_minion_count = 4.0
+	runtime.set_cooldown(1.0)
+	runtime.physics_process(0.01)
+	_check(sling._reserve == Vector3(0.5, 0, 0), "Extra slots share the physical lamps without hiding an empty slot")
+	var last: DroneBayWeaponRuntime.DroneSlot = runtime._drone_slots[3]
+	last.charge_remaining = last.max_charge - 0.4
+	last.must_recharge_full = true
+	runtime.set_cooldown(0.0)
+	runtime.eff_minion_recharge_rate = 0.0
+	runtime.physics_process(0.01)
+	_check(not sling._payload.visible, "Stopped charging does not show a pending release")
+	runtime.eff_minion_recharge_rate = 1.0
+	runtime.physics_process(0.1)
+	_check(sling._payload.visible and sling._reserve.x < 0.5, "A recovering drone stages before reaching full charge")
+	runtime.physics_process(0.31)
+	_check(not sling._payload.visible and runtime.get_active_drone_count() == 4, "A recharged slot relaunches without waiting for the animation")
+	_check(last.drone._body.mesh == riptide, "A fourth slot starts the trio again")
+
+	# Both will be full before Sling is ready. Slot order wins over recharge order.
+	var returning: DroneBayWeaponRuntime.DroneSlot = runtime._drone_slots[1]
+	returning.drone.command_dock()
+	returning.charge_remaining = returning.max_charge - 0.3
+	runtime._drone_slots[2].drone.command_dock()
+	runtime.set_cooldown(0.45)
+	runtime.physics_process(0.1)
+	_check(sling._payload.visible and sling._payload.mesh == yellowjacket, "Sling stages the first slot that will be ready at launch")
+	runtime.physics_process(0.36)
+	_check(is_instance_valid(returning.drone) and returning.drone._body.mesh == yellowjacket, "Redocking and recharging preserve the drone's design")
 
 func _check_bays() -> void:
 	var weapons: Array[WeaponDef] = []

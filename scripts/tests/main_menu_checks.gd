@@ -354,11 +354,13 @@ func _projected_bounds(camera: Camera3D, model: MeshInstance3D) -> Rect2:
 func _check_hangar_framing() -> void:
 	var preview: Node = _menu.get_node(PREVIEW_PATH)
 	var camera: Camera3D = preview.get_node("Camera3D") as Camera3D
-	var hull: Rect2 = _projected_bounds(camera, preview.get_node("Bay07/ShipLift/Hull") as MeshInstance3D)
-	var pilot: Rect2 = _projected_bounds(camera, preview.get_node("Portrait/Trey/Body") as MeshInstance3D)
+	# Compare the subviewport projection with controls in window pixels.
+	var to_window: Transform2D = (_menu.get_node("HangarBackground") as Control).get_global_transform()
+	var hull: Rect2 = to_window * _projected_bounds(camera, preview.get_node("Bay07/ShipLift/Hull") as MeshInstance3D)
+	var pilot: Rect2 = to_window * _projected_bounds(camera, preview.get_node("Portrait/Trey/Body") as MeshInstance3D)
 	var controls: Rect2 = (_menu.get_node("CenterContainer") as Control).get_global_rect()
 	var caption: Rect2 = (_menu.get_node("PreviewCaption") as Control).get_global_rect()
-	var screen: Rect2 = camera.get_viewport().get_visible_rect()
+	var screen: Rect2 = get_viewport().get_visible_rect()
 	_check(screen.encloses(hull) and hull.position.x > controls.end.x and hull.end.y < caption.position.y, "Both wingtips and skids clear the menu at %s" % screen.size)
 	_check(hull.size.x > pilot.size.x * 2.0 and pilot.position.y > hull.end.y, "The hull stays prominent and clear of Trey at %s" % screen.size)
 	_check(pilot.end.x < screen.end.x and pilot.position.x > caption.end.x, "Trey stays to the right of the loadout caption at %s" % screen.size)
@@ -447,7 +449,7 @@ func _check_launch_signals_and_factions() -> void:
 
 func _check_responsive_controls() -> void:
 	var old_size: Vector2i = get_tree().root.size
-	for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 900), Vector2i(1920, 1080)]:
+	for resolution: Vector2i in [Vector2i(960, 540), Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1280, 900), Vector2i(1920, 1080)]:
 		get_tree().root.size = resolution
 		for page: StringName in [&"home", &"play", &"hangar", &"settings"]:
 			_menu.call("show_page", page)

@@ -76,9 +76,7 @@ func get_clearance_radius(node: Node3D) -> float:
 		if model_root != null:
 			radius_squared = _visual_radius_squared(model_root, node.global_position)
 	elif target != null:
-		# configure_target queues the old VisualRoot before adding its replacement.
-		# Godot may rename the replacement until the old node is freed, so inspect
-		# active mesh children without depending on their temporary node names.
+		# Include active visual children, never colliders or retired models.
 		for child: Node in target.get_children():
 			var visual: Node3D = child as Node3D
 			if visual == null or visual.is_queued_for_deletion() or visual is CollisionObject3D or visual is CollisionShape3D or visual is CollisionPolygon3D:

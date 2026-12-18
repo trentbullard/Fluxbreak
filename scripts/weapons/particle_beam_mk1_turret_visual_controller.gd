@@ -4,20 +4,30 @@ class_name ParticleBeamMk1TurretVisualController
 const EPSILON: float = 0.0001
 const MAX_PITCH_RAD: float = PI * 0.5
 
-var _turret: PlayerTurret = null
-var _yaw_pivot: Node3D = null
-var _pitch_pivot: Node3D = null
+@onready var _turret: PlayerTurret = _find_owner_turret()
+@onready var _mount: Node3D = $BeamWeaponAssemblyMesh/BWA_root
+@onready var _yaw_pivot: Node3D = _mount.get_node("BWA_yaw_pivot")
+@onready var _pitch_pivot: Node3D = _yaw_pivot.get_node("BWA_pitch_pivot")
+@onready var _iris: MeshInstance3D = _pitch_pivot.get_node("Iris")
+@onready var _field: MeshInstance3D = _pitch_pivot.get_node("Muzzle/Field")
+@onready var _sizzle: IrisSizzle = _pitch_pivot.get_node("Muzzle/Sizzle")
+@onready var _surfaces: Array[MeshInstance3D] = [
+	_mount.get_node("Base"), _yaw_pivot.get_node("Yoke"), _pitch_pivot.get_node("Head"), _iris,
+]
 
-func _ready() -> void:
-	_refresh_cache()
-	set_physics_process(true)
+var _beam_state: Vector2 = Vector2.ZERO
 
-func _physics_process(_delta: float) -> void:
-	if not _refresh_cache():
-		return
+func _physics_process(delta: float) -> void:
+	var target: Node3D = _get_assigned_target() if is_visible_in_tree() else null
+	var runtime: BeamWeaponRuntime = _turret.get_runtime() as BeamWeaponRuntime if target != null else null
+	# An assignment can change before the runtime has started the new lock.
+	if runtime == null or runtime.get_locked_target() != target:
+		_drive_iris(delta, 0.0, 0.0, false)
+	else:
+		_drive_iris(delta, runtime.get_lock_progress(), runtime.get_ramp_ratio(),
+			runtime.get_lock_state() == BeamWeaponRuntime.LockState.LOCKED)
 
-	var target: Node3D = _get_assigned_target()
-	if target == null or not is_instance_valid(target):
+	if target == null:
 		_restore_rest_pose()
 		return
 
@@ -29,14 +39,20 @@ func _physics_process(_delta: float) -> void:
 
 	_apply_aim(to_global(clamped_local_target))
 
-func _refresh_cache() -> bool:
-	if _turret == null or not is_instance_valid(_turret):
-		_turret = _find_owner_turret()
-	if _yaw_pivot == null or not is_instance_valid(_yaw_pivot):
-		_yaw_pivot = _find_named_node3d(self, "BWA_yaw_pivot")
-	if _pitch_pivot == null or not is_instance_valid(_pitch_pivot):
-		_pitch_pivot = _find_named_node3d(self, "BWA_pitch_pivot")
-	return _yaw_pivot != null and _pitch_pivot != null
+func _drive_iris(delta: float, acquisition: float, ramp: float, locked: bool) -> void:
+	var state: Vector2 = Vector2(acquisition, ramp)
+	if _beam_state != state:
+		_beam_state = state
+		for surface: MeshInstance3D in _surfaces:
+			surface.set_instance_shader_parameter(&"beam_state", state)
+		_field.visible = ramp > 0.0
+	# Only the petals turn. The beam origin stays on the fixed optical axis.
+	if acquisition > 0.0:
+		var speed: float = deg_to_rad(24.0 * acquisition + 90.0 * ramp)
+		_iris.rotation.z = fmod(_iris.rotation.z - speed * delta, TAU)
+	if _field.visible:
+		_field.set_instance_shader_parameter(&"field", Vector2(ramp, _iris.rotation.z))
+	_sizzle.advance(delta, locked, ramp)
 
 func _apply_aim(target_world: Vector3) -> void:
 	var yaw_parent: Node3D = _yaw_pivot.get_parent() as Node3D
@@ -69,7 +85,7 @@ func _restore_rest_pose() -> void:
 		_pitch_pivot.rotation = Vector3.ZERO
 
 func _get_assigned_target() -> Node3D:
-	if _turret == null:
+	if not is_instance_valid(_turret):
 		return null
 	var controller: TurretController = _turret.get_controller()
 	if controller == null:
@@ -83,13 +99,4 @@ func _find_owner_turret() -> PlayerTurret:
 		if assembly != null:
 			return assembly.get_node_or_null("Turret") as PlayerTurret
 		cursor = cursor.get_parent()
-	return null
-
-func _find_named_node3d(root: Node, target_name: String) -> Node3D:
-	if root is Node3D and root.name == target_name:
-		return root as Node3D
-	for child: Node in root.get_children():
-		var nested: Node3D = _find_named_node3d(child, target_name)
-		if nested != null:
-			return nested
 	return null

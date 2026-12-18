@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bitk3uva0wi2v" path="res://content/defs/target_def.gd" id="1_6v4vb"]
 [ext_resource type="PackedScene" uid="uid://c5vgj2pner6ln" path="res://scenes/targets/asteroid_small.tscn" id="1_b3rit"]
+[ext_resource type="PackedScene" path="res://scenes/targets/asteroid_small_fault.tscn" id="2_fault"]
+[ext_resource type="PackedScene" path="res://scenes/targets/asteroid_small_rime.tscn" id="3_rime"]
 
 [resource]
 script = ExtResource("1_6v4vb")
@@ -11,6 +13,7 @@ max_hull = 500.0
 score_on_kill = 15
 angular_spin = Vector3(10, 10, 10)
 drift = Vector3(0, 0.1, 0)
+separation_radius = 33.13008
 model_scene = ExtResource("1_b3rit")
-emission_color = Color(0.15594886, 0.12835406, 0.025840001, 0.1)
+alternate_model_scenes = Array[PackedScene]([ExtResource("2_fault"), ExtResource("3_rime")])
 metadata/_custom_type_script = "uid://bitk3uva0wi2v"

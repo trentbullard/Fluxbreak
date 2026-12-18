@@ -34,7 +34,11 @@ var _muzzle_cursor: int = 0
 var _anchor_prev_position: Vector3 = Vector3.ZERO
 var _anchor_velocity: Vector3 = Vector3.ZERO
 var _has_anchor_sample: bool = false
+var _launch_rail: Marker3D
+var _exit_progress: float = 1.0
+@onready var _body: DroneVisual = get_node_or_null("DroneMesh") as DroneVisual
 
+const RAIL_EXIT_SECONDS: float = 0.14
 const ACTIVE_SPEED: float = 110.0
 const ACTIVE_ACCEL: float = 800.0
 const ATTACK_SPEED: float = 165.0
@@ -58,6 +62,8 @@ func _ready() -> void:
 func configure_drone(origin_bay_id_value: int, slot_index_value: int, anchor: Node3D = null, drone_weapon: WeaponDef = null) -> void:
 	origin_bay_id = origin_bay_id_value
 	slot_index = slot_index_value
+	if _body != null:
+		_body.set_slot(slot_index)
 	_anchor_ref = weakref(anchor) if anchor != null else weakref(null)
 	_drone_weapon = drone_weapon
 	_has_anchor_sample = false
@@ -96,6 +102,13 @@ func command_launch(target: Node3D) -> void:
 	_shot_cooldown = 0.0
 	command_set_target(target)
 	_report_state(STATE_ACTIVE)
+
+## The swarm destination can be behind the hangar. Only the visible model
+## rides the rail; steering, attack timing and range checks start immediately.
+func show_rail_exit(rail: Marker3D) -> void:
+	if rail != null and _body != null:
+		_launch_rail = rail
+		_exit_progress = 0.0
 
 func command_attack(target: Node3D) -> void:
 	command_set_target(target)
@@ -218,6 +231,20 @@ func _move_toward_world_point(world_point: Vector3, max_speed: float, accel: flo
 
 	_velocity = _velocity.move_toward(desired_vel, accel * delta)
 	global_position += _velocity * delta
+	if _exit_progress < 1.0:
+		_advance_rail_exit(delta)
+
+func _advance_rail_exit(delta: float) -> void:
+	_exit_progress = minf(1.0, _exit_progress + delta / RAIL_EXIT_SECONDS)
+	# A weapon swap detaches the visual before the outgoing drones are freed.
+	if _exit_progress >= 1.0 or not is_instance_valid(_launch_rail) or not _launch_rail.is_inside_tree():
+		_body.position = Vector3.ZERO
+		_launch_rail = null
+		_exit_progress = 1.0
+		return
+	var lift: float = 1.7 * smoothstep(0.0, 0.68, _exit_progress)
+	var exit_point: Vector3 = _launch_rail.to_global(Vector3(0.0, lift, -2.6 * _exit_progress))
+	_body.position = to_local(exit_point) * (1.0 - smoothstep(0.35, 1.0, _exit_progress))
 
 func _tick_attack_fire(target: Node3D) -> void:
 	if target == null or not is_instance_valid(target):
@@ -247,6 +274,8 @@ func _fire_projectile_visual(target: Node3D) -> void:
 		return
 
 	var muzzle_xf: Transform3D = _get_next_muzzle_transform()
+	if _exit_progress < 1.0:
+		muzzle_xf.origin += global_basis * _body.position
 	var dir: Vector3 = target.global_position - muzzle_xf.origin
 	if dir.length_squared() < 0.000001:
 		dir = -global_transform.basis.z

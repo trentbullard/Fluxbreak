@@ -40,3 +40,4 @@ mesh = SubResource("CylinderMesh_cru22")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, -0.85)
 
 [node name="ShotSound" type="AudioStreamPlayer3D" parent="." unique_id=672351704]
+bus = &"Effects"

@@ -51,6 +51,11 @@ func _spawn_enemy(enemy_def: MercEnemyDef, position: Vector3) -> MercEnemy:
 	_enemies.append(enemy)
 	return enemy
 
+func _check_single_muzzle(enemy: MercEnemy, local_origin: Vector3) -> void:
+	var turrets: Array[EnemyTurret] = enemy._controlled_turrets
+	_check(turrets.size() == 1 and turrets[0].get_shot_origin().is_equal_approx(enemy.to_global(local_origin)),
+		"%s fires from its original single muzzle" % enemy.def.id)
+
 func _test_shipped_actor_and_weapon_cadence() -> void:
 	for enemy_def: MercEnemyDef in [CORVETTE, FRIGATE, DESTROYER]:
 		var enemy: MercEnemy = _spawn_enemy(enemy_def, Vector3(0.0, 0.0, 190.0))
@@ -60,6 +65,12 @@ func _test_shipped_actor_and_weapon_cadence() -> void:
 			_check(not turret.is_physics_processing(), "%s cannot fire autonomously" % enemy_def.id)
 			_check(turret.eff_base_range > 0.0 and turret.eff_damage_max > 0.0, "%s retains resolved weapon stats" % enemy_def.id)
 		_check(enemy.get_visual_model_root() != null and enemy.get_muzzle_socket() != null, "%s has the real model and muzzle" % enemy_def.id)
+		if enemy_def == CORVETTE:
+			_check_single_muzzle(enemy, Vector3(0.0, 1.0, -30.0))
+		elif enemy_def == FRIGATE:
+			_check_single_muzzle(enemy, Vector3(0.0, 9.0, -22.0))
+		elif enemy_def == DESTROYER:
+			_check_single_muzzle(enemy, Vector3(0.0, 4.0, -52.0))
 	var corvette: MercEnemy = _enemies[0]
 	corvette._attack_cooldown_left = 0.0
 	corvette._tick_corvette(0.01)

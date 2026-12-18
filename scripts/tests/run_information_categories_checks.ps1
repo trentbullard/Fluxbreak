@@ -39,16 +39,11 @@ if ($Rendered) {
 } else {
     $arguments = @('--headless', '--path', ('"' + $validationRoot + '"'), '--fixed-fps', '60', '--quit-after', '1800', '--scene', 'res://scripts/tests/information_categories_checks.tscn')
 }
-$process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $logPath -RedirectStandardError $errorPath
-$processHandle = $process.Handle
-if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-    Stop-Process -Id $process.Id
-    throw "Information categories validation exceeded $TimeoutSeconds seconds. Logs: $validationRoot"
-}
-$process.WaitForExit()
+$checkExit = & "$PSScriptRoot\invoke_godot_check.ps1" -GodotExe $GodotExe -Arguments $arguments `
+    -LogPath $logPath -ErrorPath $errorPath -TimeoutSeconds $TimeoutSeconds
 Get-Content -LiteralPath $logPath
 Get-Content -LiteralPath $errorPath
-if ($process.ExitCode -ne 0) { throw "Information categories checks failed. Logs: $validationRoot" }
+if ($checkExit -ne 0) { throw "Information categories checks failed. Logs: $validationRoot" }
 if (Select-String -LiteralPath @($logPath, $errorPath) -Pattern 'SCRIPT ERROR:|ERROR:|WARNING:|leaked' -Quiet) {
     throw 'Information categories checks emitted an engine error, warning, or leak.'
 }

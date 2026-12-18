@@ -43,6 +43,8 @@ var _player_ship: Node3D
 var _last_kind_was_enemy: bool = false
 var _have_last: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+# Keep the sequence local to this world, not on the shared catalog resources.
+var _target_model_cursors: Dictionary[String, int] = {}
 
 func _ready() -> void:
 	_player_ship = get_node_or_null(ship_path) as Node3D
@@ -88,7 +90,11 @@ func _spawn_one_with_def_at_position(kind: int, def: Resource, request: SpawnReq
 			enemy_context = request.build_enemy_spawn_context(def as EnemyDef)
 		inst.call("configure_enemy", def as EnemyDef, enemy_context)
 	elif kind == SpawnKind.TARGET and def is TargetDef and inst.has_method("configure_target"):
-		inst.call("configure_target", def as TargetDef)
+		var target_def: TargetDef = def as TargetDef
+		if inst is TargetObject and not target_def.alternate_model_scenes.is_empty():
+			(inst as TargetObject).configure_target(target_def, _next_target_model(target_def))
+		else:
+			inst.call("configure_target", target_def)
 	
 	var tree: SceneTree = get_tree()
 	if tree == null or tree.current_scene == null:
@@ -113,6 +119,12 @@ func _spawn_one_with_def_at_position(kind: int, def: Resource, request: SpawnReq
 	)
 	
 	return inst
+
+func _next_target_model(definition: TargetDef) -> PackedScene:
+	var alternates: Array[PackedScene] = definition.alternate_model_scenes
+	var index: int = _target_model_cursors.get(definition.id, 0) % (alternates.size() + 1)
+	_target_model_cursors[definition.id] = index + 1
+	return definition.model_scene if index == 0 else alternates[index - 1]
 
 func spawn_one(kind: int) -> Node3D:
 	var source_scene: PackedScene = enemy_scene if kind == SpawnKind.ENEMY else target_scene

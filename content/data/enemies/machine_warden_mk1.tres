@@ -38,6 +38,7 @@ max_hull = 120.0
 max_shield = 40.0
 shield_regen = 3.0
 evasion = 0.06
+separation_radius = 85.586696
 weapon = SubResource("Resource_goy61")
 model_scene = ExtResource("1_d3rwu")
 metadata/_custom_type_script = "uid://bx6wive40u6f"

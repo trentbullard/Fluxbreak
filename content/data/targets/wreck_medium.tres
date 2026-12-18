@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bitk3uva0wi2v" path="res://content/defs/target_def.gd" id="1_2ug1x"]
 [ext_resource type="PackedScene" uid="uid://ckqimj36cc5fj" path="res://scenes/targets/medium_wreck.tscn" id="2_5t6n6"]
+[ext_resource type="PackedScene" path="res://scenes/targets/medium_wreck_trestle.tscn" id="3_trestle"]
+[ext_resource type="PackedScene" path="res://scenes/targets/medium_wreck_spindle.tscn" id="4_spindle"]
 
 [resource]
 script = ExtResource("1_2ug1x")
@@ -14,5 +16,7 @@ max_hull = 1200.0
 score_on_kill = 30
 angular_spin = Vector3(5, 5, 5)
 drift = Vector3(0, 0.1, 0)
+separation_radius = 30.602145
 model_scene = ExtResource("2_5t6n6")
+alternate_model_scenes = Array[PackedScene]([ExtResource("3_trestle"), ExtResource("4_spindle")])
 metadata/_custom_type_script = "uid://bitk3uva0wi2v"

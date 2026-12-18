@@ -3,7 +3,6 @@ extends Control
 
 signal closed
 
-const DISPLAY_FONT: Font = preload("res://assets/fonts/Orbitron/Orbitron-Regular.ttf")
 const ROW_DEFINITIONS: Array[Dictionary] = [
 	{"key": &"fov", "node": "Fov", "label": "FIELD OF VIEW", "help": "How much of space is visible around the ship.", "step": 1.0},
 	{"key": &"distance_scale", "node": "Distance", "label": "CAMERA DISTANCE", "help": "Distance behind your ship, relative to its normal camera.", "step": 0.01},
@@ -24,6 +23,9 @@ var _dragging: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	theme = Theme.new()
+	theme.default_font = VectorCanvas.face(VectorCanvas.Face.BODY)
+	theme.default_font_size = 18
 	add_to_group("camera_settings_modal")
 	_build_panel()
 	EventBus.camera_preferences_changed.connect(_refresh_values)
@@ -59,11 +61,8 @@ func _build_panel() -> void:
 	add_child(center)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
-	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.055, 0.075, 1.0)
-	panel_style.border_color = Color(0.2, 0.7, 0.76, 1.0)
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(5)
+	var panel_style: StyleBoxFlat = FoundrySurface.box(FoundrySurface.PANEL, VectorCanvas.CYAN, 0)
+	panel_style.border_width_top = 4
 	_panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(_panel)
 	var margins: MarginContainer = MarginContainer.new()
@@ -76,12 +75,11 @@ func _build_panel() -> void:
 	contents.add_theme_constant_override("separation", 14)
 	margins.add_child(contents)
 	var title: Label = Label.new()
-	title.text = "FLIGHT CAMERA"
-	title.add_theme_font_override("font", DISPLAY_FONT)
-	title.add_theme_font_size_override("font_size", 28)
+	title.text = "Flight camera"
+	VectorCanvas.style_label(title, 28, VectorCanvas.WHITE, VectorCanvas.Face.BOLD)
 	contents.add_child(title)
 	var description: Label = Label.new()
-	description.text = "Customize your cinematic follow camera. Flight handling stays the same."
+	description.text = "Adjust the view without changing how your ship handles."
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_color_override("font_color", Color(0.65, 0.8, 0.85))
 	contents.add_child(description)
@@ -103,14 +101,16 @@ func _build_panel() -> void:
 	contents.add_child(buttons)
 	_reset = Button.new()
 	_reset.name = "Reset"
-	_reset.text = "RESET CAMERA"
+	_reset.text = "Reset camera"
+	FoundrySurface.dress(_reset, 20)
 	_reset.custom_minimum_size.y = 44.0
 	_reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reset.pressed.connect(CameraPreferences.reset_defaults)
 	buttons.add_child(_reset)
 	_back = Button.new()
 	_back.name = "Back"
-	_back.text = "BACK"
+	_back.text = "Back"
+	FoundrySurface.dress(_back, 20, true)
 	_back.custom_minimum_size.y = 44.0
 	_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_back.pressed.connect(close_panel)
@@ -151,6 +151,7 @@ func _build_row(rows: VBoxContainer, definition: Dictionary) -> void:
 	help.add_theme_color_override("font_color", Color(0.65, 0.76, 0.8))
 	row.add_child(help)
 	var slider: HSlider = HSlider.new()
+	FoundrySurface.style_slider(slider)
 	slider.name = "Slider"
 	slider.custom_minimum_size.y = 28.0
 	var bounds: Vector2 = CameraPreferences.LIMITS[key]

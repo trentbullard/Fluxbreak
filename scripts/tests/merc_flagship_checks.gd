@@ -141,6 +141,11 @@ func _check_distinct_sequences() -> void:
 			if not is_instance_valid(boss._attack):
 				_expect(false, "Phase %d starts its next major" % (phase_index + 1))
 				return
+			# Both batteries share a firing order, starting on port for a fresh boss.
+			var side: float = -1.0 if seen.size() % 2 == 0 else 1.0
+			var muzzle: Vector3 = Vector3(57.0 * side, 5.0, -78.0) if expected == "HEAVY BROADSIDE" else Vector3(24.0 * side, 10.0, -60.0)
+			_expect(boss._attack.get_shot_origin().is_equal_approx(boss.to_global(muzzle)),
+				"Phase %d: %s locks to the correct muzzle at %s" % [phase_index + 1, expected, muzzle])
 			seen.append(boss._attack.get_attack_label())
 			var started_before: int = boss.get_attacks_started()
 			boss._begin_attack(_ship)

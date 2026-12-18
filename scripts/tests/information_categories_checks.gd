@@ -214,8 +214,7 @@ func _check_categories_and_navigation() -> void:
 	await _open(&"pilots")
 	_check_state(_alpha.get_pilot_id(), true)
 	_check_state(_beta.get_pilot_id(), false)
-	var source: Button = (_menu.get_node("UpgradesPanel") as UpgradesPanel).btn_close
-	_expect(_close.flat == source.flat and _close.get_theme_font("font") == source.get_theme_font("font") and _close.get_theme_font_size("font_size") == source.get_theme_font_size("font_size"), "All categories retain the meta-upgrade close appearance")
+	_expect(_close.size == Vector2(52, 52) and not _close.accessibility_name.is_empty(), "The shared Bevel Close is compact and labeled even without a text glyph")
 	for category: StringName in [&"weapons", &"ships", &"pilots"]:
 		await _open(category)
 		if category == &"weapons":
@@ -586,6 +585,11 @@ func _check_details_navigation() -> void:
 		entry.grab_focus()
 		await _action(&"ui_accept")
 		_expect(details.is_visible_in_tree() and get_viewport().gui_get_focus_owner() == _menu.get_node(DETAILS_BACK), "Controller accept opens details with focus on Back")
+		var back: Button = _menu.get_node(DETAILS_BACK) as Button
+		_expect(back.size == _close.size and back.position.y == _close.position.y and not back.accessibility_name.is_empty(), "Bevel controls have matching bounds and an accessible Back label")
+		await _send_key(KEY_ENTER)
+		_expect(_grid.is_visible_in_tree() and get_viewport().gui_get_focus_owner() == entry, "Enter on Back returns to the selected grid item")
+		await _action(&"ui_accept")
 		await _action(&"ui_cancel")
 		_expect(_grid.is_visible_in_tree() and not details.visible and get_viewport().gui_get_focus_owner() == entry, "Controller cancel returns from details to the same weapon or ship icon")
 		entry.pressed.emit()
@@ -597,7 +601,8 @@ func _check_details_navigation() -> void:
 		_menu.show()
 		await _frames(4)
 		_expect(detail_preview.is_active(), "Showing the menu resumes its unlocked weapon or ship details model")
-		_close.pressed.emit()
+		_close.grab_focus()
+		await _send_key(KEY_SPACE)
 		await _frames(4)
 		var category_name: String = String(category).capitalize()
 		_expect(_menu.call("get_current_page") == &"information" and not _panel.visible and get_viewport().gui_get_focus_owner() == _button(category_name + "Container/" + category_name), "Details Close returns directly to Information and focuses the category")
@@ -675,6 +680,15 @@ func _check_layout() -> void:
 func _button(path: String) -> Button:
 	return _menu.get_node(BUTTONS + path) as Button
 
+func _send_key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		get_viewport().push_input(event, true)
+		await _frames(2)
+
 func _action(name: StringName) -> void:
 	var event: InputEventAction = InputEventAction.new()
 	event.action = name
@@ -694,7 +708,30 @@ func _capture(filename: String) -> void:
 	if _output.is_empty():
 		return
 	await RenderingServer.frame_post_draw
-	_expect(get_viewport().get_texture().get_image().save_png(_output.path_join(filename)) == OK, "Rendered " + filename)
+	var frame: Image = get_viewport().get_texture().get_image()
+	_expect(frame.save_png(_output.path_join(filename)) == OK, "Rendered " + filename)
+	for button: Button in [_menu.get_node(DETAILS_BACK), _close]:
+		if button.is_visible_in_tree():
+			_check_icon_center(frame, button, filename)
+
+func _check_icon_center(frame: Image, button: Button, filename: String) -> void:
+	# Exclude the beveled rim and the illuminated outer edge from the icon bounds.
+	var bounds: Rect2 = button.get_global_rect()
+	var outer_x: float = bounds.end.x - 2.0 if button == _close else bounds.position.x + 1.0
+	var rail: Color = frame.get_pixel(int(outer_x), int(bounds.get_center().y))
+	var warm: bool = rail.r > rail.b + 0.25
+	var cool: bool = rail.b > rail.r + 0.25
+	_expect(warm if button == _close else cool, "%s has its outward-facing Bevel accent in %s" % [button.name, filename])
+	var interior: Rect2i = Rect2i(bounds.grow(-bounds.size.x * 0.2))
+	var ink: Rect2i
+	for y: int in range(interior.position.y, interior.end.y):
+		for x: int in range(interior.position.x, interior.end.x):
+			if frame.get_pixel(x, y).v < 0.6:
+				continue
+			var pixel: Rect2i = Rect2i(x, y, 1, 1)
+			ink = ink.merge(pixel) if ink.has_area() else pixel
+	_expect(ink.has_area() and Rect2(ink).get_center().distance_squared_to(bounds.get_center()) <= 1.0,
+		"%s icon is centered within one pixel in %s" % [button.name, filename])
 
 func _silence(node: Node) -> void:
 	if node is AudioStreamPlayer:

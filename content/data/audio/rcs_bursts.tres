@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RcsSoundBank" format=3]
+
+[ext_resource type="Script" uid="uid://b4i73bo8wkjao" path="res://content/defs/rcs_sound_bank.gd" id="1_bank"]
+[ext_resource type="AudioStream" uid="uid://bpeisrrd7brug" path="res://assets/sounds/rcs/rcs_01_fine_hold.wav" id="2_fine"]
+[ext_resource type="AudioStream" uid="uid://xftsow33fo2d" path="res://assets/sounds/rcs/rcs_02_round_hold.wav" id="3_round"]
+[ext_resource type="AudioStream" uid="uid://j1f1ifbl0tm8" path="res://assets/sounds/rcs/rcs_03_broad_hold.wav" id="4_broad"]
+[ext_resource type="AudioStream" uid="uid://h00inwmic1ef" path="res://assets/sounds/rcs/rcs_01_fine_off.wav" id="5_fine_off"]
+[ext_resource type="AudioStream" uid="uid://ceggnf8w1ljom" path="res://assets/sounds/rcs/rcs_02_round_off.wav" id="6_round_off"]
+[ext_resource type="AudioStream" uid="uid://dfn426qw5yum7" path="res://assets/sounds/rcs/rcs_03_broad_off.wav" id="7_broad_off"]
+
+[resource]
+script = ExtResource("1_bank")
+hold_loops = Array[AudioStream]([ExtResource("2_fine"), ExtResource("3_round"), ExtResource("4_broad")])
+releases = Array[AudioStream]([ExtResource("5_fine_off"), ExtResource("6_round_off"), ExtResource("7_broad_off")])

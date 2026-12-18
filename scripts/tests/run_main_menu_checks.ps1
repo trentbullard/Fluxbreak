@@ -46,3 +46,13 @@ foreach ($mode in @('exit', 'window', 'pause', 'timeout')) {
         throw "Menu shutdown check failed: $mode."
     }
 }
+
+# Exercise the same graceful quit during flight with engine and port voices.
+$logPath = Join-Path $validationRoot 'ship_audio_checks.log'
+& $GodotExe --headless --path $validationRoot --max-fps 60 --quit-after 1800 --scene 'res://scripts/tests/ship_audio_checks.tscn' *> $logPath
+$checkExit = $LASTEXITCODE
+Get-Content -LiteralPath $logPath
+if ($checkExit -ne 0 -or (Select-String -LiteralPath $logPath -Pattern 'ERROR:|WARNING:|leaked' -Quiet) -or
+    -not (Select-String -LiteralPath $logPath -Pattern 'SHIP_AUDIO_CHECKS: PASS' -Quiet)) {
+    throw 'Ship audio checks failed.'
+}

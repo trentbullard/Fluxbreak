@@ -249,7 +249,8 @@ func _update_beam_mesh(mesh: ImmediateMesh, start_world: Vector3, end_world: Vec
 	var beam_dir_length_sq: float = beam_dir.length_squared()
 	if beam_dir_length_sq <= 0.0001:
 		return
-	beam_dir = beam_dir / sqrt(beam_dir_length_sq)
+	var length: float = sqrt(beam_dir_length_sq)
+	beam_dir /= length
 
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var to_camera: Vector3 = Vector3.UP
@@ -265,21 +266,26 @@ func _update_beam_mesh(mesh: ImmediateMesh, start_world: Vector3, end_world: Vec
 		right = beam_dir.cross(Vector3.RIGHT)
 	right = right.normalized() * max(0.001, width * 0.5)
 
-	var start_left: Vector3 = to_local(start_world + right)
-	var start_right: Vector3 = to_local(start_world - right)
-	var end_left: Vector3 = to_local(end_world + right)
-	var end_right: Vector3 = to_local(end_world - right)
-
+	# Trace each half from the center out. Sharing the centerline keeps the
+	# bright core straight through the aperture flare at oblique angles.
+	var start: Vector3 = to_local(start_world)
+	var end: Vector3 = to_local(end_world)
+	var flare: Vector3 = start.lerp(end, minf(0.5, 0.2 / length))
+	var edge: Vector3 = to_local(start_world + right) - start
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	mesh.surface_set_color(Color.WHITE)
-	mesh.surface_add_vertex(start_left)
-	mesh.surface_set_color(Color.WHITE)
-	mesh.surface_add_vertex(start_right)
-	mesh.surface_set_color(Color.WHITE)
-	mesh.surface_add_vertex(end_left)
-	mesh.surface_set_color(Color.WHITE)
-	mesh.surface_add_vertex(end_right)
+	_add_beam_half(mesh, start, edge * 0.4)
+	_add_beam_half(mesh, flare, edge)
+	_add_beam_half(mesh, end, edge)
+	_add_beam_half(mesh, end, -edge)
+	_add_beam_half(mesh, flare, -edge)
+	_add_beam_half(mesh, start, -edge * 0.4)
 	mesh.surface_end()
+
+func _add_beam_half(mesh: ImmediateMesh, center: Vector3, offset: Vector3) -> void:
+	mesh.surface_set_uv(Vector2(0.0, 0.5))
+	mesh.surface_add_vertex(center)
+	mesh.surface_set_uv(Vector2(1.0, 0.5))
+	mesh.surface_add_vertex(center + offset)
 
 func _update_particles(start_world: Vector3, end_world: Vector3, beam_dir: Vector3, beam_length: float, lock_progress: float, ramp_ratio: float) -> void:
 	if _beam_pivot != null:

@@ -40,15 +40,10 @@ foreach ($phase in @('purchase', 'reload', 'combat', 'editor')) {
     } else {
         $arguments = @('--headless') + $arguments
     }
-    $process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors
-    $handle = $process.Handle
-    if (-not $process.WaitForExit(120000)) {
-        Stop-Process -Id $process.Id -Force
-        throw "Fire Control $phase timed out."
-    }
-    $process.WaitForExit()
+    $checkExit = & "$PSScriptRoot\invoke_godot_check.ps1" -GodotExe $GodotExe -Arguments $arguments `
+        -LogPath $log -ErrorPath $errors -TimeoutSeconds 120
     Get-Content -LiteralPath $log, $errors
-    if ($process.ExitCode -ne 0 -or (Select-String -LiteralPath $log, $errors -Pattern 'ERROR:|WARNING:|leaked' -Quiet) -or
+    if ($checkExit -ne 0 -or (Select-String -LiteralPath $log, $errors -Pattern 'ERROR:|WARNING:|leaked' -Quiet) -or
         -not (Select-String -LiteralPath $log -Pattern "FIRE_CONTROL_CHECKS $phase PASS" -Quiet)) {
         throw "Fire Control $phase failed."
     }

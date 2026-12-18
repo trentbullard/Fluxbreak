@@ -181,9 +181,12 @@ func _check_resume_and_readouts() -> void:
 		_check(target == (strong if index < 2 else near), "After editor changes A focuses Strongest and B takes the nearer contact: mount %d" % (index + 1))
 	var status: Label = _hud._weapon_chip_nodes[2].get_node("ContentMargin/VBox/ChargeLabel") as Label
 	_check(status.visible and status.text.begins_with("LOCK") and _badge(3) == 0, "Beam acquisition and autonomous lock coexist on live HUD")
+	_check(_hud._weapon_chip_nodes[2]._beam_ramp < 0.0, "Stack gauge stays hidden during acquisition")
 	await _capture("hud_lock.png", true)
 	await _wait_frames(36)
 	_check(status.visible and status.text.begins_with("STACK") and _badge(2) == 2, "Beam stack readout survives the new badge")
+	var beam: BeamWeaponRuntime = mounts[2].turret.get_runtime() as BeamWeaponRuntime
+	_check(is_equal_approx(_hud._weapon_chip_nodes[2]._beam_ramp, beam.get_ramp_ratio()), "Stack gauge follows the equipped beam's effective cap")
 	await _capture("hud_stack.png")
 	near.queue_free()
 	strong.queue_free()
@@ -275,13 +278,19 @@ func _check_full_loadout() -> void:
 	await _send_key(KEY_ESCAPE)
 	get_tree().root.size = Vector2i(1280, 720)
 	await _wait_frames(4)
-	# Exercise the two-line charge readout for a bay with extra drone slots.
+	# Keep both upgraded bays in a full rack; no charge list may push a row down.
 	var bay: DroneBayWeaponRuntime = _manager.get_turret_assemblies()[3].turret.get_runtime() as DroneBayWeaponRuntime
-	bay.eff_minion_count = 6.0
+	bay.eff_minion_count = 8.0
+	var second: DroneBayWeaponRuntime = _manager.get_turret_assemblies()[7].turret.get_runtime() as DroneBayWeaponRuntime
+	second.eff_minion_count = 8.0
 	await _send_key(KEY_LEFT)
 	await _send_key(KEY_ENTER)
 	await _wait_frames(8)
 	_check(not get_tree().paused and not _pause.visible and not _editor.visible, "Explicit resume returns to flight")
+	var indicators: OffscreenIndicatorLayer = _world.get_node("HUD/ScreenRoot/OffscreenIndicatorLayer") as OffscreenIndicatorLayer
+	for sibling: Node in indicators.get_parent().get_children():
+		if sibling is CanvasItem and sibling != indicators:
+			_check(indicators.z_index > (sibling as CanvasItem).z_index, "Offscreen markers draw above " + sibling.name)
 	_check_hud()
 	await _capture("hud.png", true)
 	for dimensions: Vector2i in [Vector2i(960, 540), Vector2i(1600, 900), Vector2i(1920, 1080)]:
@@ -289,6 +298,7 @@ func _check_full_loadout() -> void:
 		await _wait_frames(5)
 		_check_hud()
 		await _capture("hud_%d.png" % dimensions.y)
+	await _check_vector_telemetry(bay)
 
 func _check_layout() -> void:
 	var panel: Rect2 = _control("Panel").get_global_rect()
@@ -298,17 +308,64 @@ func _check_layout() -> void:
 
 func _check_hud() -> void:
 	_check(_hud._weapon_chip_nodes.size() == 8, "Eight HUD chips")
-	var center: Rect2 = _hud._hud_frame_rect
-	center.position += _hud.global_position
+	var header: VectorHeader = _world.get_node("HUD/ScreenRoot/TopDock") as VectorHeader
+	var screen: Rect2 = get_viewport().get_visible_rect()
+	for instrument: Label in [header._stage, header._run, header._wave, header._elapsed, header._score, header._alive, _hud._repair_label, _hud._repair_hotkey_label]:
+		_check(instrument.is_visible_in_tree() and screen.encloses(instrument.get_global_rect()), "Visible Vector readout: " + instrument.name)
+	_check(header._stage.get_global_rect().end.x < header._wave.global_position.x and header._wave.get_global_rect().end.x < header._elapsed.global_position.x, "Stage, wave and run time have separate lanes")
+	var center: Rect2 = _hud.get_global_transform() * _hud._hud_frame_rect
+	_check(screen.encloses(center) and is_equal_approx(center.get_center().x, screen.size.x * 0.5), "The scaled flight rail stays centered and visible")
+	var previous: Array[Rect2] = []
 	for chip: WeaponChip in _hud._weapon_chip_nodes:
 		var bounds: Rect2 = chip.get_global_rect()
-		_check(get_viewport().get_visible_rect().encloses(bounds) and not bounds.intersects(center), "Chips stay on screen and clear of the flight instruments")
+		for other: Rect2 in previous:
+			_check(not other.intersects(bounds), "Each weapon has its own row")
+		previous.append(bounds)
+		_check(screen.encloses(bounds) and not bounds.intersects(center), "Chips stay on screen and clear of the flight instruments")
 		_check(not bounds.intersects((_world.get_node("HUD/ScreenRoot/LockedAttackWarning") as Control).get_global_rect()), "Attack warnings stay clear of badges")
 		var label: Label = chip.get_node("ContentMargin/VBox/TopRow/NameLabel") as Label
 		var width: float = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 		_check(width <= label.size.x, "Full chip name fits: " + label.text)
-	var charge: Label = _hud._weapon_chip_nodes[3].get_node("ContentMargin/VBox/ChargeLabel") as Label
-	_check(charge.visible and charge.get_line_count() == 2 and _hud._weapon_chip_nodes[3].get_global_rect().encloses(charge.get_global_rect()), "Both lines of drone charges fit in the chip")
+	for index: int in [3, 7]:
+		var row: WeaponChip = _hud._weapon_chip_nodes[index]
+		var charge: Label = row.get_node("ContentMargin/VBox/ChargeLabel") as Label
+		var cells: Rect2 = row.get_global_transform() * row._cells
+		_check(row._levels.size() == 8 and charge.visible and charge.get_line_count() == 1 and charge.text.ends_with("/8"), "Eight cells and one active count per bay")
+		_check(row.get_global_rect().encloses(cells) and row.get_global_rect().encloses(charge.get_global_rect()), "Cells and active count fit in the weapon row")
+		_check(row._name_label.get_global_rect().end.x < cells.position.x and cells.end.x < charge.global_position.x, "Charge bars clear both name and count")
+
+func _check_vector_telemetry(bay: DroneBayWeaponRuntime) -> void:
+	# Freeze just the simulation while sampling a repeatable spread of states.
+	_ship.process_mode = Node.PROCESS_MODE_DISABLED
+	var row: WeaponChip = _hud._weapon_chip_nodes[3]
+	if bay.get_slot_count() != 8:
+		_check(false, "The live bay owns all eight upgraded slots")
+		return
+	var fractions: Array[float] = [0.9, 0.6, 0.35, 0.2, 0.95, 0.55, 0.7, 0.25]
+	for index: int in range(8):
+		var slot: DroneBayWeaponRuntime.DroneSlot = bay._drone_slots[index]
+		slot.max_charge = 30.0
+		slot.charge_remaining = 30.0 * fractions[index]
+		slot.state = DroneBayWeaponRuntime.DRONE_STATE_DOCKED if index in [2, 5, 7] else DroneBayWeaponRuntime.DRONE_STATE_ATTACKING
+	_ship.hull = 0.2 * _ship.eff_max_hull
+	_ship.shield = 0.0
+	_ship.linear_velocity = _ship.transform.basis.z * 45.0
+	_hud._update_values()
+	_check(row._charge_label.text == "5/8" and row._states[2] == DroneBayWeaponRuntime.DRONE_STATE_CHARGING, "Partially charged docked drones recover, not active")
+	for i: int in range(8):
+		_check(is_equal_approx(row._levels[i], fractions[i]), "Stable charge fractions use upgraded slot capacity")
+	_check(_hud._display_forward_speed < 0 and _hud._display_shield == 0 and _hud._display_hull < _hud._display_hull_max * ShipHud.CRITICAL_HULL, "Reverse, depleted shield and critical hull update from the ship")
+	await _capture("vector_recovery.png")
+	bay._drone_slots[0].state = DroneBayWeaponRuntime.DRONE_STATE_RETURNING
+	bay._drone_slots[2].charge_remaining = 30.0
+	_hud._update_values()
+	_check(row._charge_label.text == "4/8" and row._states[0] == DroneBayWeaponRuntime.DRONE_STATE_RETURNING and row._states[2] == DroneBayWeaponRuntime.DRONE_STATE_DOCKED, "Returning and fully docked are distinct from recharging")
+	_manager.set_weapons([PULSE, BEAM, BAY, BOLT] as Array[WeaponDef])
+	_hud._refresh_weapons_ui()
+	_check(_hud._weapon_chip_nodes[3] == row and row._levels.is_empty() and not row._charge_label.visible, "Replacing a bay clears its bars and count from the reused row")
+	_manager.set_weapons([BOLT] as Array[WeaponDef])
+	_hud._refresh_weapons_ui()
+	_check(_hud._weapon_chip_nodes.size() == 1 and _hud._weapon_chip_nodes[0]._levels.is_empty(), "A smaller loadout drops unused rows")
 
 func _badge(index: int) -> int:
 	return int(_hud._weapon_chip_nodes[index].get_node("ContentMargin/VBox/TopRow/Icon").get("group_id"))

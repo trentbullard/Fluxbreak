@@ -49,6 +49,7 @@ script = ExtResource("1_17npe")
 max_radius = 200.0
 
 [node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=2095112634]
+bus = &"Effects"
 stream = ExtResource("2_nfeox")
 unit_size = 15.0
 autoplay = true

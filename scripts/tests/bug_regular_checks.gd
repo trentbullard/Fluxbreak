@@ -5,6 +5,8 @@ const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const SPORELING: BugEnemyDef = preload("res://content/data/enemies/bug_sporeling_mk1.tres")
 const CARAPACE: BugEnemyDef = preload("res://content/data/enemies/bug_carapace_mk1.tres")
 const BROODMOTHER: BugEnemyDef = preload("res://content/data/enemies/bug_broodmother_mk1.tres")
+const DEVOURER: BugEnemyDef = preload("res://content/data/enemies/bug_devourer_mk1.tres")
+const HIVE_QUEEN: BugEnemyDef = preload("res://content/data/enemies/bug_hive_queen_mk1.tres")
 
 var _ship: Ship = null
 var _spawner: Spawner = null
@@ -38,6 +40,17 @@ func _run_checks() -> void:
 	_spawner.min_distance_from_ship = 0.0
 	add_child(_spawner)
 	_test_shipped_actors()
+	await _test_swim(SPORELING, {"Abdomen": 8}, Vector3(0.0, 0.0, -21.0))
+	await _test_swim(CARAPACE, {"Prow": 2, "Thorax": 4, "Abdomen": 4}, Vector3(0.0, -1.0, -38.0))
+	var brood_legs: Dictionary[String, int] = {"Prow": 2, "Thorax": 2, "Abdomen": 4}
+	for segment: int in range(1, 7):
+		brood_legs["Port_Arc_%d" % segment] = 1
+		brood_legs["Starboard_Arc_%d" % segment] = 1
+	await _test_swim(BROODMOTHER, brood_legs, Vector3(0.0, 0.0, -45.0))
+	await _test_swim(DEVOURER, {"Prow": 4, "Thorax": 6, "Abdomen": 4}, Vector3(0.0, -3.0, -62.0))
+	await _test_swim(HIVE_QUEEN, {
+		"Prow": 4, "Thorax": 4, "Port_Incubator": 4, "Starboard_Incubator": 4, "Abdomen": 8
+	}, Vector3(0.0, -2.0, -46.0))
 	await _clear_enemies()
 	_test_committed_attacks()
 	await _clear_enemies()
@@ -86,6 +99,63 @@ func _test_shipped_actors() -> void:
 	_check(SPORELING.behavior.max_speed > CARAPACE.behavior.max_speed and CARAPACE.max_hull > SPORELING.max_hull, "Sporeling speed and Carapace durability are distinct")
 	_check(BROODMOTHER.behavior.approach_range > CARAPACE.behavior.approach_range, "Broodmother has a longer standoff distance")
 	print("BUG_REGULAR_CHECKS: shipped models, identities, snapshots and autonomous firing checked")
+
+func _test_swim(enemy_def: BugEnemyDef, expected_legs: Dictionary[String, int], muzzle: Vector3) -> void:
+	var first: BugEnemy = _spawn_enemy(enemy_def, Vector3.LEFT * 90.0)
+	var second: BugEnemy = _spawn_enemy(enemy_def, Vector3.RIGHT * 90.0)
+	if first == null or second == null:
+		return
+	var model: Node3D = first.get_visual_model_root()
+	var anatomy: Skeleton3D = model.get_node("Anatomy") as Skeleton3D
+	var swim: AnimationPlayer = model.get_node("../Metabolism") as AnimationPlayer
+	var other: AnimationPlayer = second.get_visual_model_root().get_node("../Metabolism") as AnimationPlayer
+	_check(swim.is_playing() and other.is_playing() and swim.current_animation_position != other.current_animation_position,
+		"%s siblings start at different points in their swim" % enemy_def.id)
+	swim.seek(0.0, true)
+	var abdomen: int = anatomy.find_bone("Abdomen")
+	var pulse: Vector3 = anatomy.get_bone_pose_scale(abdomen)
+	var legs: Dictionary[int, Quaternion] = {}
+	var attachments: Dictionary[String, int] = {}
+	for bone: int in anatomy.get_bone_count():
+		if anatomy.get_bone_name(bone).ends_with("_Femur"):
+			var section: String = anatomy.get_bone_name(anatomy.get_bone_parent(bone))
+			attachments[section] = attachments.get(section, 0) + 1
+			legs[bone] = anatomy.get_bone_pose_rotation(bone)
+	_check(attachments == expected_legs, "%s mounts its legs on the intended body sections" % enemy_def.id)
+	swim.advance(0.31)
+	_check(not pulse.is_equal_approx(anatomy.get_bone_pose_scale(abdomen)), "%s abdomen pulses" % enemy_def.id)
+	for bone: int in legs:
+		_check(not legs[bone].is_equal_approx(anatomy.get_bone_pose_rotation(bone)),
+			"%s leg moves relative to its section: %s" % [enemy_def.id, anatomy.get_bone_name(bone)])
+	if enemy_def == BROODMOTHER:
+		_check_broodmother_eye(anatomy, swim)
+	_check(first.get_muzzle_socket().position == muzzle and model.scale == Vector3.ONE,
+		"%s swim leaves the muzzle and attack contraction transform alone" % enemy_def.id)
+	var body: MeshInstance3D = anatomy.get_node("Body") as MeshInstance3D
+	var shell: BaseMaterial3D = body.get_active_material(0) as BaseMaterial3D
+	first.play_warp_in()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var warp: BaseMaterial3D = body.get_active_material(0) as BaseMaterial3D
+	_check(warp != shell and warp.albedo_color.a < shell.albedo_color.a, "Warp fades the arriving %s alone" % enemy_def.id)
+	_check(warp.albedo_texture == shell.albedo_texture and warp.normal_texture == shell.normal_texture,
+		"Warp reuses both procedural shell textures")
+	first._stop_warp_in()
+	_check(body.get_active_material(0) == shell, "Warp restores the shared shell material")
+
+func _check_broodmother_eye(anatomy: Skeleton3D, swim: AnimationPlayer) -> void:
+	var iris: int = anatomy.find_bone("Iris")
+	var pupil: int = anatomy.find_bone("Pupil")
+	_check(iris >= 0 and pupil >= 0, "Wreath has a separate iris and pupil")
+	if iris < 0 or pupil < 0:
+		return
+	var gaze: Quaternion = anatomy.get_bone_pose_rotation(iris)
+	var width: float = anatomy.get_bone_pose_scale(pupil).x
+	swim.advance(0.52)
+	var focus: Vector3 = anatomy.get_bone_pose_scale(pupil)
+	_check(not gaze.is_equal_approx(anatomy.get_bone_pose_rotation(iris)), "Wreath shifts its gaze")
+	_check(anatomy.get_bone_parent(pupil) == iris and not is_equal_approx(width, focus.x) and is_equal_approx(focus.y, 1.0),
+		"Wreath's slit pupil changes width independently of its height")
 
 func _test_committed_attacks() -> void:
 	_test_sporeling_cloud()
@@ -164,11 +234,14 @@ func _test_sporeling_cloud() -> void:
 	turret.eff_damage_min = 1000.0
 	turret.eff_damage_max = 1000.0
 	cloud._physics_process(SPORELING.behavior.spore_cloud_tick_interval_sec * 0.5)
+	enemy._tick_sporeling(0.01)
+	_check(not enemy._animated_model.scale.is_equal_approx(enemy._rest_model_scale), "Sporeling contracts over the swim loop")
 	_check(is_equal_approx(hull_before - _ship.hull, tick_damage), "The immediate tick does not repeat before the authored tick interval")
 	_ship.global_position = Vector3(SPORELING.behavior.attack_radius * 3.0, 0.0, 0.0)
 	cloud._physics_process(duration)
 	_check(is_equal_approx(hull_before - _ship.hull, tick_damage), "Leaving the locked Sporeling cloud avoids its remaining ticks and expiry")
 	_check(enemy._active_attack == null and enemy._recovery_left > 0.0, "Cloud completion restores the Sporeling's normal recovery")
+	_check(enemy._animated_model.scale.is_equal_approx(enemy._rest_model_scale), "Sporeling releases its contraction on recovery")
 	enemy._attack_cooldown_left = 0.0
 	enemy._tick_sporeling(0.01)
 	_check(enemy._active_attack == null, "A Sporeling cannot create another cloud through its recovery window")

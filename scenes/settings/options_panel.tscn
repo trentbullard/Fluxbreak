@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/options_panel.gd" id="panel"]
+
+[node name="OptionsPanel" type="Control"]
+visible = false
+process_mode = 3
+top_level = true
+z_index = 10
+script = ExtResource("panel")
+
+[node name="VolumeLabel" type="Label" parent="."]
+layout_mode = 0
+
+[node name="MasterVolume" type="HSlider" parent="."]
+layout_mode = 0
+value = 100.0
+
+[node name="Fullscreen" type="CheckButton" parent="."]
+layout_mode = 0
+text = "Fullscreen"
+
+[node name="Motion" type="CheckButton" parent="."]
+layout_mode = 0
+text = "Hangar motion"
+
+[node name="CameraSettings" type="Button" parent="."]
+layout_mode = 0
+text = "Flight camera"

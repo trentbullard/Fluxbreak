@@ -112,6 +112,12 @@ They favor:
 
 Their fleets resemble recognizable military doctrine.
 
+### Merc hull design
+
+Start each Merc ship from its [lore and combat role](../../scripts/main_menu/enemy_information_details.gd). Present three original silhouettes, not modernizations or variations of existing models. Use existing scenes only to check gameplay constraints such as firing points, clearance and attack cues.
+
+Make both sides of the fleet visible: a military crew needs a ship built for a specific job, and a private contractor needs to keep it earning money. For example, a shield escort might protect its emitters behind heavy armor or carry exposed, replaceable field modules. The role should read at flight distance, before the player can see markings.
+
 ### Core Progression
 - Corvette  
 - Frigate  
@@ -154,7 +160,7 @@ Corvettes approach quickly and keep strafing through their firing burst and time
 
 Contract Enforcer alternates marked corridor and spherical salvo attacks, calling one Frigate escort at 55% hull. Vanguard Flagship uses distinct sequences at 70% and 35% hull, requests finite escort wings on arrival and each phase transition, and periodically restores only its own escorts' shields. Its warnings and recovery remain full length throughout the fight. It never gains an invulnerability phase. Campaign uses the full Flagship at its finale; Practice uses reduced hull and shields with the same mechanics.
 
-Amber volumes and a screen-space countdown show when a special attack will resolve. Leaving the marked volume avoids that special; ordinary gunfire retains the game's hit/miss calculations. Cyan support links show bounded Frigate restoration, while Flagship support pulses identify the affected escorts. All Merc actors retain targeting volumes without physical body collision. The five base classes and both bosses are implemented with readable placeholder models; later progression variants remain future work.
+Amber volumes and a screen-space countdown show when a special attack will resolve. Leaving the marked volume avoids that special; ordinary gunfire retains the game's hit/miss calculations. Cyan support links show bounded Frigate restoration, while Flagship support pulses identify the affected escorts. All Merc actors retain targeting volumes without physical body collision. The five base classes and both bosses are playable; the [roadmap](../plans/next_gameplay_milestones.md) tracks model replacements. Later progression variants remain future work.
 
 ## Bugs (Swarm Hive)
 
@@ -169,6 +175,28 @@ They favor:
 - attrition pressure  
 
 Their threat often comes from volume rather than precision.
+
+### Bug anatomy and motion
+
+Make the swarm look wet and unsettling even without sound. Slime should catch the light as the carapace turns. Let soft tissue throb beneath the plates and spore sacs swell out of step with one another. Give movement and attacks distinct contractions that can be paired with squelches later. Vary the eyes as well as the silhouette so the player can tell species apart at flight distance.
+
+Vary the number of jointed legs. On small Bugs such as the Sporeling, attach every leg to the abdomen. On larger Bugs, distribute the legs across all body sections like a centipede. Stagger the joints and neighboring pairs so a wave runs down the limbs rather than every claw moving in unison. Check that motion against the attack cues in a swarm.
+
+**Sporeling Mk I — [Blister](../../scenes/enemies/bug_sporeling_mk1.tscn).** Eight legs fold under the abdomen. Fourteen bright spore sacs pulse behind orange compound eyes. Each Sporeling starts at a different point in the swim cycle, including siblings released together. The whole body contracts while its poison cloud is active; the cloud stays where it was deposited.
+
+**Carapace Mk I — [Gouge](../../scenes/enemies/bug_carapace_mk1.tscn).** Two ivory mandibles frame a ring of teeth beneath acid-green eyes with wavy pupils. Slime hangs from the jaws and catches the light on overlapping plum plates. A wave passes down five pairs of legs: one at the prow, two on the thorax and two on the abdomen. The body draws in during the ram warning, then springs back on release. The marked attack corridor stays fixed.
+
+**Broodmother Mk I — [Wreath](../../scenes/enemies/bug_broodmother_mk1.tscn).** Twenty jointed legs run along the body and up the arch around two translucent brood chambers. A developing Blister wriggles inside each. Below them, a single amber eye shifts its gaze and its vertical pupil narrows and widens. The young behind the membranes are part of the model, not targets. The body swells sideways before releasing two independent Sporelings.
+
+**Devourer Mk I — [Rasp](../../scenes/enemies/bug_devourer_mk1.tscn).** Two rings of teeth contract out of step between long ivory tusks. Slime hangs from the lower jaw beneath green eyes with horizontal pupils. Fourteen legs move in waves under the spiked plum plates: two pairs at the prow, three on the thorax and two on the abdomen. During the charge warning the whole body draws back, then surges straight down the marked corridor.
+
+**Hive Queen Mk I — [Orchid](../../scenes/enemies/bug_hive_queen_mk1.tscn).** At a distance she looks like a flower in bloom. Up close, three pupils watch from a single ice-blue eye between ivory fangs. Seven fleshy pink fans open in a slow wave above eight translucent sacs, each holding a coiled grub. Twenty-four legs ripple from the prow to the abdomen, including the sides of both incubators. She should look beautiful and terrible, the product of millions of years of unchecked growth. Her body contracts before releasing two independent Blisters and again as she marks a fixed spore zone.
+
+**Nestbreaker Matron — [Imago](../../scenes/enemies/bug_nestbreaker_matron_mk1.tscn).** What look like eyespots on a moth's wings shift their gaze independently of the slit eye in her ivory mask. A feeding lance points down the charge lane between two serrated hooks. Twenty-eight jointed legs ripple along the mask, forelimbs, thorax, nurseries, abdomen and ovipositor. The whole body swells by 22% before she releases three Blisters, or four in her second phase.
+
+**The First Queen — [Genesis](../../scenes/enemies/bug_first_queen_mk1.tscn).** Orchid grew powerful under the First Queen's protection. Genesis had no such shelter. She outlived her rivals by being more brutal than any of them. Both queens carry the same seven ribbed pink fans, opening in the same slow wave. Orchid's are whole. Genesis has tears in the ivory rims, missing nodules and ridges of scar tissue where the flesh knitted back together.
+
+Thirteen egg-bearing rays surround a turquoise eye with a dilating star pupil. A rake across the brow continues through the clouded cornea. One fighting tusk ends in splinters; old gouges cross the plates on her back. Thirty-six legs ripple from her jaws to the last tail segment. Keep the damage asymmetric and readable from the front, even while her body swells to release the brood.
 
 ### Core Progression
 - Sporeling  
@@ -211,7 +239,7 @@ Devourers lock a corridor through their overshoot destination, then travel along
 
 Nestbreaker Matron alternates a locked charge lane with a swelling brood release, leaving a recovery window after each attack. At 55% hull she releases larger broods and shortens her cadence. The First Queen begins with brood and spore attacks, adds committed charges at 70% hull, and changes the familiar sequence at 35%. Her full warnings and recovery remain intact throughout, and she remains damageable. Practice uses reduced Queen hull with the same mechanics; Campaign uses her full encounter at its finale.
 
-Broodmothers and Hive Queens continue releasing their authored batches while alive. Broods have no living or lifetime population ceiling, cannot reproduce, and survive their mother's death. Summoned children grant no kill rewards or adaptive kill-pressure credit. Source death still cancels that source's warnings and spore zones; stage exit clears all remaining brood and abilities. Sporelings have the lowest hull and fastest cruise, while heavier carapaces slow the larger classes. Devourers retain their separately committed high-speed charge. The five base classes and both bosses use distinct organic placeholder models and retain targeting volumes without physical body collision; later biological variants remain future work.
+Broodmothers and Hive Queens continue releasing their authored batches while alive. Broods have no living or lifetime population ceiling, cannot reproduce, and survive their mother's death. Summoned children grant no kill rewards or adaptive kill-pressure credit. Source death still cancels that source's warnings and spore zones; stage exit clears all remaining brood and abilities. Sporelings have the lowest hull and fastest cruise, while heavier carapaces slow the larger classes. Devourers retain their separately committed high-speed charge. All five base classes and both bosses retain targeting volumes without physical body collision. Only the First Queen still uses a placeholder model.
 
 ## Greys (Ethereal / Psionic Aliens)
 
@@ -226,6 +254,26 @@ They favor:
 - delayed threat recognition  
 
 Their presence should create uncertainty.
+
+### Grey attention and motion
+
+Machines pursue a collective imperative. Greys can afford to be curious. Wealth and physical pleasures hold no interest for them. Humans and the other factions are specimens, valuable only for the questions they raise. Leave the crew member's abduction unexplained. Did the Greys simply need a test subject, or did they sense latent auric energy in this particular person?
+
+Show psionic attention before the hull moves. A point of light can settle on the fighter while the rest of the ship drifts past, unhurried. Keep the same composure whether a pulse hits or misses. The player should wonder whether the Greys already knew the outcome. Leave that question open, and keep the actual warning and escape window clear.
+
+**Probe Mk I — [Parallax](../../scenes/enemies/grey_probe_mk1.tscn).** The blue lens shifts inside a silver seed. An open crescent and a lavender satellite drift around it without visible supports. Each Probe starts at a different point in the ten-second cycle. The lens can move while a Thought Pulse winds up, but the warning stays where the Probe placed it.
+
+**Seeker Mk I — [Transit](../../scenes/enemies/grey_seeker_mk1.tscn).** Two unequal pods drift beside a silver spindle. A point of light travels along the inside of a tilted crescent while its twelve pearls rise in sequence. The eye and the pearls keep moving whether the fighter follows the forecast or escapes it. Read the blue markers for displacement and the rupture field for danger, not the rhythm of the pearls.
+
+**Vessel Mk I — [Inclusion](../../scenes/enemies/grey_vessel_mk1.tscn).** Three pearl shells and their detached silver arcs turn around a single amber light. Two smaller lights trace paths around it. Leave open whether the Greys are protecting the light or studying it. The shells keep their slow rhythm even when the tether catches a fighter. The capture corridor and phase lane show where to dodge.
+
+**Harbinger Mk I — [Duet](../../scenes/enemies/grey_harbinger_mk1.tscn).** Two separate bodies share one gaze. The violet half answers the cyan half a fraction of a second later, as though one studies the fighter and the other studies the choice its pilot is about to make. Both keep drifting when the pilot surprises them. The two rupture fields mark the danger; the lenses never count down to a strike.
+
+**Mothership Mk I — [Reverie](../../scenes/enemies/grey_mothership_mk1.tscn).** Four veils drift beneath a porcelain canopy. A light travels along each veil, passing a single golden seed suspended between them. Leave the seed's nature unexplained. The same quiet exchange continues as the Mothership asks a nearby Grey to predict the fighter's course. The crossing lane and the ally's forecast mark the danger, not the passing lights.
+
+**The Witness — [Imprint](../../scenes/enemies/grey_witness_mk1.tscn).** Two pearl crescents frame dark glass. A gold figure turns slowly inside it, one hand open. Let the pilot recognize a human gesture without knowing whose it is, or whether anyone is there at all. The figure keeps drifting through relocation, a successful tether or a miss. Never tie its movements to the pilot's inputs or use them to count down an attack.
+
+**The Veiled Mind — [Vivarium](../../scenes/enemies/grey_veiled_mind_mk1.tscn).** Two porcelain hands turn a blue world in the light. A moon passes between the fingers. Lights trace the coasts on the night side. The Witness leaves the pilot wondering whether someone is inside the glass. Here the question is how many. Never identify the world or confirm that anyone lives there. The hands keep their gentle rhythm through all three phases. Read the locked fields for danger, not the fingers or the orbit of the moon.
 
 ### Core Progression
 - Probe  
@@ -269,7 +317,7 @@ An attached tether has a visible flowing link. It slows forward and reverse spee
 
 The Witness uses marked relocation and tether setups to lead into complementary rupture/crossing patterns. The Veiled Mind progresses from forecast ruptures to paired echoes and then three-part collapse patterns, increasing decisions per damage cycle. Phase thresholds use combined remaining hull and shields so shield-heavy bosses reach their later patterns before their hull is nearly exhausted; phases never reverse when shields regenerate. Phase changes alter future sequences without truncating a current warning or recovery; neither boss gains invulnerability. Both Campaign bosses have full-size defenses, while Practice uses reduced pools and regeneration with the same abilities.
 
-Relocations stay within the starting gun's reach so automatic weapons can reacquire the boss. Blue arrival markers are harmless; bounded rupture and crossing/capture fields charge before their effect resolves. Predictions sample velocity when committed and never track the player afterward; complementary warnings retain open lateral or vertical escape. Source death, player death, and scene exit cancel queued attacks, relocation markers, and tethers. All five base classes and both bosses use smooth, suspended placeholder models with enabled targeting volumes and no physical body collision. Later evolution variants remain future work.
+Relocations stay within the starting gun's reach so automatic weapons can reacquire the boss. Blue arrival markers are harmless; bounded rupture and crossing/capture fields charge before their effect resolves. Predictions sample velocity when committed and never track the player afterward; complementary warnings retain open lateral or vertical escape. Source death, player death, and scene exit cancel queued attacks, relocation markers, and tethers. All Greys have targeting volumes but no physical body collision. Later evolution variants remain future work.
 
 ## Fifth Faction (Reserved)
 

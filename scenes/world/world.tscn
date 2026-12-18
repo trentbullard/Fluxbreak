@@ -2,6 +2,9 @@
 
 [ext_resource type="Texture2D" uid="uid://d3x23q2en3ng1" path="res://assets/spheremaps/plain_starfield_1.png" id="1_dphjl"]
 [ext_resource type="Script" uid="uid://bksswhha71raw" path="res://scripts/world/world_bootstrap.gd" id="1_ovomx"]
+[ext_resource type="Script" path="res://scripts/world/run_music_director.gd" id="run_music"]
+[ext_resource type="Resource" path="res://content/data/audio/under_load.tres" id="under_load"]
+[ext_resource type="Script" path="res://scripts/hud/run_music_monitor.gd" id="music_monitor"]
 [ext_resource type="PackedScene" uid="uid://bsm2da0co8h01" path="res://scenes/ship/ship.tscn" id="2_6m72w"]
 [ext_resource type="Script" uid="uid://o2d5kgipj00g" path="res://scripts/vfx/starfield_follower.gd" id="2_v5dby"]
 [ext_resource type="PackedScene" uid="uid://e7u5rwibgucu" path="res://scenes/enemies/enemy.tscn" id="6_5qq27"]
@@ -42,7 +45,7 @@
 [ext_resource type="PackedScene" uid="uid://drrnshnyy4682" path="res://scenes/main_menu/main_menu.tscn" id="29_kx0xk"]
 [ext_resource type="PackedScene" uid="uid://dywsechusg01y" path="res://scenes/hud/pause_menu.tscn" id="32_5o5dd"]
 [ext_resource type="PackedScene" uid="uid://clx0tg1vyk3lh" path="res://scenes/pois/poi_repair_hangar.tscn" id="34_q3hpu"]
-[ext_resource type="Texture2D" uid="uid://b1rx8aem1fau8" path="res://content/ui/hud/repair_icon.svg" id="49_j0rhc"]
+[ext_resource type="Script" uid="uid://c47di2phjvt4c" path="res://scripts/hud/vector_header.gd" id="vector_header"]
 [ext_resource type="Resource" uid="uid://dvy0gac2vg1b6" path="res://content/data/weapons/pulse_mk1.tres" id="53_7rtjl"]
 [ext_resource type="Resource" uid="uid://bskk7qmspf063" path="res://content/data/weapons/laser_bolt_mk1.tres" id="54_phx5y"]
 [ext_resource type="Resource" uid="uid://b7qjg75iq2hov" path="res://content/data/weapons/drone_bay_mk1.tres" id="55_554ci"]
@@ -154,27 +157,6 @@ font = SubResource("SystemFont_srmg5")
 font_size = 56
 font_color = Color(0.984314, 0.941176, 0.603922, 1)
 outline_size = 8
-outline_color = Color(0, 0, 0, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_4jq4u"]
-texture = ExtResource("49_j0rhc")
-
-[sub_resource type="LabelSettings" id="LabelSettings_1cxds"]
-line_spacing = 1.0
-font_size = 11
-outline_size = 2
-outline_color = Color(0, 0, 0, 1)
-
-[sub_resource type="LabelSettings" id="LabelSettings_2m0ga"]
-line_spacing = 0.0
-font_size = 11
-outline_size = 2
-outline_color = Color(0, 0, 0, 1)
-
-[sub_resource type="LabelSettings" id="LabelSettings_ovomx"]
-line_spacing = 0.0
-font_size = 11
-outline_size = 2
 outline_color = Color(0, 0, 0, 1)
 
 [sub_resource type="SystemFont" id="SystemFont_dlabj"]
@@ -291,6 +273,12 @@ wave_director_path = NodePath("../WaveDirector")
 poi_spawner_path = NodePath("../PoiSpawner")
 docking_manager_path = NodePath("../DockingManager")
 
+[node name="RunMusicDirector" type="AudioStreamPlayer" parent="."]
+volume_db = -6.5
+bus = &"Music"
+script = ExtResource("run_music")
+score = ExtResource("under_load")
+
 [node name="MainMenuOverlay" parent="." unique_id=610300732 instance=ExtResource("29_kx0xk")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=302519482]
@@ -308,6 +296,12 @@ attack_warning_label_path = NodePath("ScreenRoot/LockedAttackWarning")
 stage_modifiers_label_path = NodePath("ScreenRoot/TopDock/TopRightDock/RunStageDetailsContainer/StageModifiers")
 victory_label_path = NodePath("ScreenRoot/VictoryLabel")
 
+[node name="MusicMonitor" type="Control" parent="HUD"]
+visible = false
+z_index = 4
+mouse_filter = 2
+script = ExtResource("music_monitor")
+
 [node name="ScreenRoot" type="Control" parent="HUD" unique_id=1710080154]
 layout_mode = 3
 anchors_preset = 15
@@ -318,154 +312,91 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="StageCombatHint" type="Label" parent="HUD/ScreenRoot"]
-visible = false
 layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -380.0
-offset_top = 86.0
-offset_right = 380.0
-offset_bottom = 142.0
-grow_horizontal = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.54, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
+visible = false
+z_index = 2
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="LockedAttackWarning" type="Label" parent="HUD/ScreenRoot"]
-visible = false
 layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -350.0
-offset_top = 146.0
-offset_right = 350.0
-offset_bottom = 180.0
-grow_horizontal = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.62, 0.15, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+visible = false
+z_index = 2
 horizontal_alignment = 1
 
-[node name="TopDock" type="MarginContainer" parent="HUD/ScreenRoot" unique_id=1107672702]
-layout_mode = 1
-anchors_preset = -1
-anchor_right = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-grow_horizontal = 2
+[node name="TopDock" type="Control" parent="HUD/ScreenRoot" unique_id=1107672702]
+layout_mode = 0
+mouse_filter = 2
+z_index = 1
+script = ExtResource("vector_header")
 
 [node name="ScoreLayer" type="Control" parent="HUD/ScreenRoot/TopDock" unique_id=1475463049]
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 0
+layout_mode = 0
+mouse_filter = 2
 script = ExtResource("13_umvgx")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="HUD/ScreenRoot/TopDock/ScoreLayer" unique_id=2043034378]
+[node name="VBoxContainer" type="Control" parent="HUD/ScreenRoot/TopDock/ScoreLayer" unique_id=2043034378]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+mouse_filter = 2
 
 [node name="Score" type="Label" parent="HUD/ScreenRoot/TopDock/ScoreLayer/VBoxContainer" unique_id=943175316]
-layout_mode = 2
-text = "Score: 200"
-label_settings = ExtResource("10_m114p")
+layout_mode = 0
+mouse_filter = 2
 
 [node name="Alive" type="Label" parent="HUD/ScreenRoot/TopDock/ScoreLayer/VBoxContainer" unique_id=1910564679]
-layout_mode = 2
-text = "Enemies: 2 Targets: 1 Total: 3"
-label_settings = ExtResource("10_m114p")
+layout_mode = 0
+mouse_filter = 2
 
 [node name="PoiListLayer" type="Control" parent="HUD/ScreenRoot/TopDock/ScoreLayer/VBoxContainer" unique_id=2080991952]
-layout_mode = 2
+layout_mode = 0
+mouse_filter = 2
 script = ExtResource("poi_list_layer_script")
 ship_path = NodePath("../../../../../../Ship")
 poi_spawner_path = NodePath("../../../../../../StageRoot/PoiSpawner")
 docking_manager_path = NodePath("../../../../../../StageRoot/DockingManager")
-label_settings = ExtResource("10_m114p")
 
 [node name="TimerWaveLayer" type="Control" parent="HUD/ScreenRoot/TopDock" unique_id=1561976598]
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
+layout_mode = 0
+mouse_filter = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="HUD/ScreenRoot/TopDock/TimerWaveLayer" unique_id=280941939]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -27.0
-offset_right = 27.0
-offset_bottom = 38.0
-grow_horizontal = 2
-alignment = 1
+[node name="VBoxContainer" type="Control" parent="HUD/ScreenRoot/TopDock/TimerWaveLayer" unique_id=280941939]
+layout_mode = 0
+mouse_filter = 2
 
 [node name="TimerLabel" type="Label" parent="HUD/ScreenRoot/TopDock/TimerWaveLayer/VBoxContainer" unique_id=1204911502]
-layout_mode = 2
-size_flags_horizontal = 4
-text = "5:00"
-label_settings = ExtResource("10_m114p")
-horizontal_alignment = 1
-vertical_alignment = 1
+layout_mode = 0
+mouse_filter = 2
 
 [node name="WaveLabel" type="Label" parent="HUD/ScreenRoot/TopDock/TimerWaveLayer/VBoxContainer" unique_id=1527818211]
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Wave 1"
-label_settings = ExtResource("10_m114p")
-horizontal_alignment = 1
-vertical_alignment = 1
+layout_mode = 0
+mouse_filter = 2
 
 [node name="TopRightDock" type="Control" parent="HUD/ScreenRoot/TopDock" unique_id=13179688]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
+layout_mode = 0
+mouse_filter = 2
 
-[node name="RunStageDetailsContainer" type="VBoxContainer" parent="HUD/ScreenRoot/TopDock/TopRightDock" unique_id=65242772]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -131.0
-offset_bottom = 107.0
-grow_horizontal = 0
-alignment = 1
+[node name="RunStageDetailsContainer" type="Control" parent="HUD/ScreenRoot/TopDock/TopRightDock" unique_id=65242772]
+layout_mode = 0
+mouse_filter = 2
 
 [node name="RunDetails" type="Label" parent="HUD/ScreenRoot/TopDock/TopRightDock/RunStageDetailsContainer" unique_id=1255677463]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
-text = "Story Mode
-Stage 1/2"
-label_settings = ExtResource("10_m114p")
-horizontal_alignment = 2
+layout_mode = 0
+mouse_filter = 2
 
 [node name="StageDetails" type="Label" parent="HUD/ScreenRoot/TopDock/TopRightDock/RunStageDetailsContainer" unique_id=1947036913]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
-text = "Perimeter Breach"
-label_settings = ExtResource("10_m114p")
-horizontal_alignment = 2
+layout_mode = 0
+mouse_filter = 2
 
 [node name="HSeparator" type="HSeparator" parent="HUD/ScreenRoot/TopDock/TopRightDock/RunStageDetailsContainer" unique_id=633554673]
-layout_mode = 2
-size_flags_vertical = 0
+layout_mode = 0
+mouse_filter = 2
+visible = false
 
 [node name="StageModifiers" type="Label" parent="HUD/ScreenRoot/TopDock/TopRightDock/RunStageDetailsContainer" unique_id=248767424]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
-text = "Salvage Tide
-Sensor Static"
-label_settings = ExtResource("10_m114p")
-horizontal_alignment = 2
+layout_mode = 0
+mouse_filter = 2
 
 [node name="VictoryLabel" type="Label" parent="HUD/ScreenRoot" unique_id=470948519]
 visible = false
@@ -509,6 +440,7 @@ nameplate_scene = ExtResource("10_gb53w")
 docking_manager_path = NodePath("../../../StageRoot/DockingManager")
 
 [node name="OffscreenIndicatorLayer" type="Control" parent="HUD/ScreenRoot" unique_id=400470915]
+z_index = 3
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -560,68 +492,46 @@ offset_bottom = 40.0
 script = ExtResource("11_dlabj")
 floating_text_scene = ExtResource("12_srmg5")
 
-[node name="BottomDock" type="MarginContainer" parent="HUD/ScreenRoot" unique_id=1524868169]
+[node name="BottomDock" type="Control" parent="HUD/ScreenRoot" unique_id=1524868169]
+mouse_filter = 2
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 0
+z_index = 1
 
 [node name="ShipHud" type="Control" parent="HUD/ScreenRoot/BottomDock" unique_id=1173911959]
-layout_mode = 2
+layout_mode = 0
 mouse_filter = 2
 script = ExtResource("11_5qq27")
-back_color = Color(0.24705882, 0.24705882, 0.24705882, 0.75686276)
 
-[node name="AbilitiesContainer" type="HBoxContainer" parent="HUD/ScreenRoot/BottomDock/ShipHud" unique_id=271648691]
-layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_right = -130.0
-grow_vertical = 0
-theme_override_constants/separation = 20
-alignment = 2
-
-[node name="RepairPanel" type="PanelContainer" parent="HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer" unique_id=692117632]
-custom_minimum_size = Vector2(80, 80)
-layout_mode = 2
-size_flags_vertical = 4
+[node name="AbilitiesContainer" type="Control" parent="HUD/ScreenRoot/BottomDock/ShipHud" unique_id=271648691]
+layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxTexture_4jq4u")
+
+[node name="RepairPanel" type="Control" parent="HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer" unique_id=692117632]
+layout_mode = 0
+mouse_filter = 2
 
 [node name="RepairLabel" type="Label" parent="HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer/RepairPanel" unique_id=2092492808]
-layout_mode = 2
-size_flags_vertical = 1
-text = "(500)"
-label_settings = SubResource("LabelSettings_1cxds")
-horizontal_alignment = 1
-vertical_alignment = 2
+layout_mode = 0
+mouse_filter = 2
 
 [node name="HotkeyLabel" type="Label" parent="HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer/RepairPanel" unique_id=348503234]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 8
+layout_mode = 0
+mouse_filter = 2
 text = "R"
-label_settings = SubResource("LabelSettings_2m0ga")
-horizontal_alignment = 2
-vertical_alignment = 2
 
 [node name="CooldownLabel" type="Label" parent="HUD/ScreenRoot/BottomDock/ShipHud/AbilitiesContainer/RepairPanel" unique_id=1021354333]
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 8
-text = "0.0"
-label_settings = SubResource("LabelSettings_ovomx")
-vertical_alignment = 2
+layout_mode = 0
+mouse_filter = 2
+visible = false
 
 [node name="ShipStatsContainer" type="VBoxContainer" parent="HUD/ScreenRoot/BottomDock/ShipHud" unique_id=1160018419]
+visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
@@ -675,21 +585,18 @@ layout_mode = 2
 text = "180m/s"
 label_settings = SubResource("LabelSettings_umvgx")
 
-[node name="WeaponsContainer" type="HFlowContainer" parent="HUD/ScreenRoot/BottomDock/ShipHud" unique_id=432116093]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = 130.0
-grow_vertical = 0
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 4
+[node name="WeaponsContainer" type="Control" parent="HUD/ScreenRoot/BottomDock/ShipHud" unique_id=432116093]
+layout_mode = 0
+mouse_filter = 2
 
 [node name="DebugWaveHUD" type="MarginContainer" parent="HUD/ScreenRoot/BottomDock" unique_id=1077086752]
 visible = false
-layout_mode = 2
+layout_mode = 0
+offset_left = 16.0
+offset_top = -304.0
+offset_bottom = -254.0
+grow_vertical = 0
+mouse_filter = 2
 script = ExtResource("19_wbwoo")
 wave_director_path = NodePath("../../../../StageRoot/WaveDirector")
 

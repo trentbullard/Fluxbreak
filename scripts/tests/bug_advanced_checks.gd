@@ -107,6 +107,9 @@ func _test_devourer_charge() -> void:
 	attack.set_physics_process(false)
 	var locked_direction: Vector3 = enemy._charge_direction
 	var endpoint: Vector3 = enemy._charge_endpoint
+	var muzzle: Vector3 = enemy.get_muzzle_socket().global_position
+	var shape: SphereShape3D = (enemy.get_node("CollisionShape3D") as CollisionShape3D).shape as SphereShape3D
+	_check(shape != null and is_equal_approx(shape.radius, 34.0), "Devourer retains its original targeting radius")
 	_check(attack.get_attack_label().contains("DEVOURER CHARGE") and attack._corridor, "Devourer names and draws its committed corridor")
 	_check(attack._locked_position.is_equal_approx(endpoint), "The warning includes the actual physical overshoot endpoint")
 	_check((endpoint - _ship.global_position).dot(locked_direction) > 1.0, "Devourer's path overshoots the snapshotted player position")
@@ -115,6 +118,8 @@ func _test_devourer_charge() -> void:
 	enemy._tick_devourer(0.01)
 	_check(is_equal_approx(_ship.hull, hull_before), "The charge remains harmless during contraction")
 	_check(not enemy._animated_model.scale.is_equal_approx(enemy._rest_model_scale), "Devourer contracts its body during windup")
+	_check(attack.get_shot_origin().is_equal_approx(muzzle) and attack._locked_origin.is_equal_approx(muzzle),
+		"Devourer keeps the shot and warning at the original muzzle as the jaws draw back")
 	_ship.global_position = Vector3(DEVOURER.behavior.attack_radius * 4.0, 0.0, 0.0)
 	attack._physics_process(DEVOURER.behavior.attack_windup_sec)
 	_check(is_equal_approx(_ship.hull, hull_before), "Leaving the locked charge corridor guarantees a dodge")
@@ -167,12 +172,20 @@ func _test_hive_alternation() -> void:
 	if hive == null:
 		return
 	_check(is_instance_valid(hive._brood), "Hive Queen owns the shared independent brood launcher")
+	var shape: SphereShape3D = (hive.get_node("CollisionShape3D") as CollisionShape3D).shape as SphereShape3D
+	_check(shape != null and is_equal_approx(shape.radius, 42.0), "Hive Queen retains its original targeting radius")
+	var model: Node3D = hive.get_visual_model_root()
+	var rest: Vector3 = model.scale
 	hive._brood_interval_left = 0.0
 	hive._zone_interval_left = 0.0
 	hive._tick_hive_queen(0.01)
 	_check(hive._brood_windup_left > 0.0 and hive._brood_label.visible, "Hive Queen advertises its first brood pulse")
 	_check(hive._brood.get_total_spawned() == 0 and hive._active_zone == null, "Brood warning creates no early children or overlapping zone")
-	hive._tick_hive_queen(HIVE_QUEEN.behavior.brood_windup_sec + 0.01)
+	var half_windup: float = HIVE_QUEEN.behavior.brood_windup_sec * 0.5
+	hive._tick_hive_queen(half_windup)
+	_check(model.scale.x > rest.x and model.scale.z < rest.z, "Hive Queen contracts during the brood warning")
+	hive._tick_hive_queen(half_windup + 0.01)
+	_check(model.scale.is_equal_approx(rest), "Brood release restores the Hive Queen's full silhouette")
 	_check(hive._brood.get_total_spawned() == HIVE_QUEEN.behavior.brood_burst_count, "Finished Hive brood warning spends exactly its authored burst")
 	_freeze_brood()
 	_check(hive._hive_next_is_zone and hive._recovery_left > 0.0, "Hive alternates to a zone only after release recovery")
@@ -186,13 +199,16 @@ func _test_hive_alternation() -> void:
 		return
 	zone.set_physics_process(false)
 	_check(hive._zones_created == 1 and hive._brood_windup_left <= 0.0, "A zone spends its lifetime budget and cannot overlap brood gestation")
+	zone._physics_process(HIVE_QUEEN.behavior.zone_windup_sec * 0.5)
 	hive._brood_interval_left = 0.0
 	hive._recovery_left = 0.0
 	hive._tick_hive_queen(0.01)
+	_check(model.scale.x > rest.x and model.scale.z < rest.z, "Hive Queen contracts again during the spore warning")
 	_check(hive._brood_windup_left <= 0.0, "Active spore warning prevents another major action")
 	_ship.global_position = Vector3(1000.0, 0.0, 0.0)
 	_finish_zone(zone)
 	_check(hive._active_zone == null and not hive._hive_next_is_zone and hive._recovery_left > 0.0, "Zone expiry returns Hive to brood turn with exposed recovery")
+	_check(model.scale.is_equal_approx(rest), "Spore zone expiry restores the Hive Queen's full silhouette")
 	_ship.global_position = Vector3.ZERO
 	hive._recovery_left = 0.0
 	hive._zones_created = HIVE_QUEEN.behavior.zone_total_cap

@@ -27,6 +27,7 @@ max_shield = 0
 shield_regen = 0
 evasion = 0.01
 thrust = 45
+separation_radius = 63.588212
 weapon = ExtResource("4_weapon")
 actor_scene = ExtResource("6_actor")
 model_scene = ExtResource("7_model")

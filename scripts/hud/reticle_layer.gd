@@ -1,11 +1,14 @@
-# Reticle.gd
 extends Control
 class_name Reticle
 
+## Ship carrying the flight controller.
 @export var ship_path: NodePath
+## Radius about the current steering input.
 @export var center_radius_px: float = 10.0
+## Foreground line width in screen pixels.
 @export var line_width: float = 2.0
-@export var color: Color = Color(1, 1, 1, 0.6)
+## Foreground ring tint.
+@export var color: Color = Color(0.95, 0.98, 1.0, 0.8)
 
 var _controller: Node
 var _ship: Node3D
@@ -38,4 +41,5 @@ func _draw() -> void:
 
 	# Inner Circle - Ship Direct
 	var inner_center: Vector2 = screen_center + aim_px
-	draw_circle(inner_center, center_radius_px, color, false, line_width)
+	draw_circle(inner_center, center_radius_px, Color("#04111fcc"), false, line_width + 1.75, true)
+	draw_circle(inner_center, center_radius_px, color, false, line_width, true)
